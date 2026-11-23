@@ -6,6 +6,7 @@ entity condlogic is
        ALUFlags:         in  STD_LOGIC_VECTOR(3 downto 0);   -- N Z C V calcules par l'ALU
        FlagW:            in  STD_LOGIC_VECTOR(1 downto 0);   -- du decodeur ALU (Lab 3)
        PCS, RegW, MemW:  in  STD_LOGIC;                      -- de la PC logic et du decodeur principal
+       NoWrite:          in  STD_LOGIC;                      -- MP1 : du decodeur ALU, 1 pour CMP
        PCSrc, RegWrite:  out STD_LOGIC;                      -- commandes finales vers le datapath
        MemWrite:         out STD_LOGIC;
        -- sorties d'observation (chronogramme)
@@ -42,7 +43,8 @@ begin
   FlagWrite_i <= FlagW and (CondEx_i & CondEx_i);
 
   -- masquage conditionnel des ecritures
-  RegWrite <= RegW and CondEx_i;
+  -- MP1 (CMP) : NoWrite bloque l'ecriture du Register File, comme a la figure 7.16 de [1]
+  RegWrite <= RegW and CondEx_i and not NoWrite;
   MemWrite <= MemW and CondEx_i;
   PCSrc    <= PCS  and CondEx_i;
 

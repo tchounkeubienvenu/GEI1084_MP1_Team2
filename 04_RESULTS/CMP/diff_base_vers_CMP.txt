@@ -1,0 +1,95 @@
+--- baseline_lab4/aludec.vhd	2026-11-18 21:00:08.892430354 -0500
++++ final_design/aludec.vhd	2026-11-18 21:00:23.417560043 -0500
+@@ -4,7 +4,8 @@
+   port(ALUOp:      in  STD_LOGIC;                      -- 1 : instruction DP
+        Funct:      in  STD_LOGIC_VECTOR(4 downto 0);   -- Instr(24:20)
+        ALUControl: out STD_LOGIC_VECTOR(1 downto 0);   -- 00 +, 01 -, 10 ET, 11 OU
+-       FlagW:      out STD_LOGIC_VECTOR(1 downto 0));
++       FlagW:      out STD_LOGIC_VECTOR(1 downto 0);
++       NoWrite:    out STD_LOGIC);                     -- MP1 : 1 pour CMP (aucune ecriture dans Rd)
+ end;
+ 
+ architecture behave of aludec is
+@@ -14,6 +15,7 @@
+     -- C'est aussi le cas ALUOp = 0 (LDR, STR, B) : on additionne une adresse.
+     ALUControl <= "00";
+     FlagW      <= "00";
++    NoWrite    <= '0';                      -- MP1 : par defaut, l'instruction DP ecrit son resultat
+ 
+     if ALUOp = '1' then
+       case Funct(4 downto 1) is
+@@ -21,6 +23,12 @@
+         when "0010" => ALUControl <= "01"; FlagW <= Funct(0) & Funct(0);  -- SUB / SUBS : NZCV
+         when "0000" => ALUControl <= "10"; FlagW <= Funct(0) & '0';       -- AND / ANDS : NZ
+         when "1100" => ALUControl <= "11"; FlagW <= Funct(0) & '0';       -- ORR / ORRS : NZ
++        when "1010" =>                                                   -- MP1 : CMP (S = 1)
++          if Funct(0) = '1' then
++            ALUControl <= "01";             -- meme soustraction que SUB : Rn - Src2
++            FlagW      <= "11";             -- N, Z, C et V sont mis a jour
++            NoWrite    <= '1';              -- le resultat n'est pas ecrit dans Rd
++          end if;
+         when others => null;                -- operation non supportee : valeurs par defaut
+       end case;
+     end if;
+--- baseline_lab4/condlogic.vhd	2026-11-18 21:00:08.898413364 -0500
++++ final_design/condlogic.vhd	2026-11-18 21:00:23.417716510 -0500
+@@ -6,6 +6,7 @@
+        ALUFlags:         in  STD_LOGIC_VECTOR(3 downto 0);   -- N Z C V calcules par l'ALU
+        FlagW:            in  STD_LOGIC_VECTOR(1 downto 0);   -- du decodeur ALU (Lab 3)
+        PCS, RegW, MemW:  in  STD_LOGIC;                      -- de la PC logic et du decodeur principal
++       NoWrite:          in  STD_LOGIC;                      -- MP1 : du decodeur ALU, 1 pour CMP
+        PCSrc, RegWrite:  out STD_LOGIC;                      -- commandes finales vers le datapath
+        MemWrite:         out STD_LOGIC;
+        -- sorties d'observation (chronogramme)
+@@ -42,7 +43,8 @@
+   FlagWrite_i <= FlagW and (CondEx_i & CondEx_i);
+ 
+   -- masquage conditionnel des ecritures
+-  RegWrite <= RegW and CondEx_i;
++  -- MP1 (CMP) : NoWrite bloque l'ecriture du Register File, comme a la figure 7.16 de [1]
++  RegWrite <= RegW and CondEx_i and not NoWrite;
+   MemWrite <= MemW and CondEx_i;
+   PCSrc    <= PCS  and CondEx_i;
+ 
+--- baseline_lab4/top_lab4.vhd	2026-11-18 21:00:08.932431613 -0500
++++ final_design/top_lab4.vhd	2026-11-18 21:00:23.419469992 -0500
+@@ -42,7 +42,8 @@
+     port(ALUOp:      in  STD_LOGIC;
+          Funct:      in  STD_LOGIC_VECTOR(4 downto 0);
+          ALUControl: out STD_LOGIC_VECTOR(1 downto 0);
+-         FlagW:      out STD_LOGIC_VECTOR(1 downto 0));
++         FlagW:      out STD_LOGIC_VECTOR(1 downto 0);
++         NoWrite:    out STD_LOGIC);
+   end component;
+   component pclogic
+     port(Rd:           in  STD_LOGIC_VECTOR(3 downto 0);
+@@ -55,6 +56,7 @@
+          ALUFlags:        in  STD_LOGIC_VECTOR(3 downto 0);
+          FlagW:           in  STD_LOGIC_VECTOR(1 downto 0);
+          PCS, RegW, MemW: in  STD_LOGIC;
++         NoWrite:         in  STD_LOGIC;
+          PCSrc, RegWrite: out STD_LOGIC;
+          MemWrite:        out STD_LOGIC;
+          Flags:           out STD_LOGIC_VECTOR(3 downto 0);
+@@ -87,6 +89,7 @@
+   signal ImmSrc, RegSrc, ALUControl, FlagW_i:               STD_LOGIC_VECTOR(1 downto 0);
+   signal ALUFlags_i:                                        STD_LOGIC_VECTOR(3 downto 0);
+   signal PCSrc_i, RegWrite_i, MemWrite_i:                   STD_LOGIC;
++  signal NoWrite:                                           STD_LOGIC;   -- MP1 : CMP
+ begin
+   -- 1) memoire d'instructions : l'adresse est le PC
+   im: imem generic map(FICHIER_INSTR) port map(PC_i, Instr_i);
+@@ -94,11 +97,11 @@
+   -- 2) decodeurs du Lab 3 : Op = Instr(27:26), Funct = Instr(25:20), Rd = Instr(15:12)
+   md: maindec port map(Instr_i(27 downto 26), Instr_i(25), Instr_i(20),
+                        Branch, MemtoReg, MemW, ALUSrc, ImmSrc, RegW, RegSrc, ALUOp);
+-  ad: aludec  port map(ALUOp, Instr_i(24 downto 20), ALUControl, FlagW_i);
++  ad: aludec  port map(ALUOp, Instr_i(24 downto 20), ALUControl, FlagW_i, NoWrite);
+   pl: pclogic port map(Instr_i(15 downto 12), Branch, RegW, PCS);
+ 
+   -- 3) logique conditionnelle (Lab 4) : Cond = Instr(31:28)
+-  cl: condlogic port map(CLK, Reset, Instr_i(31 downto 28), ALUFlags_i, FlagW_i, PCS, RegW, MemW,
++  cl: condlogic port map(CLK, Reset, Instr_i(31 downto 28), ALUFlags_i, FlagW_i, PCS, RegW, MemW, NoWrite,
+                          PCSrc_i, RegWrite_i, MemWrite_i, Flags, CondEx, FlagWrite);
+ 
+   -- 4) datapath avec le chemin du PC

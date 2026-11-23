@@ -1,0 +1,63 @@
+# Journal de bord GEI1084 : mini-projet 1, équipe 2
+
+## À quoi sert ce journal
+
+Ce journal retrace comment l'équipe a fait évoluer le processeur du Lab 4. Pour chaque séance, il dit qui a travaillé, ce qui a été fait, ce qui a été obtenu, et quels problèmes ont été rencontrés et résolus.
+
+**Règle :** vous devez ajouter une ligne à la fin de votre travail pour indiquer les actions que vous avez réalisées. Veuillez ne pas modifier les lignes des autres.
+
+## Quelques mots utiles
+
+| Mot | Sens dans ce journal |
+|---|---|
+| Base du Lab 4 | Le processeur ARM monocycle réalisé et validé au Lab 4. C'est notre point de départ. |
+| CMP, décalage, BL | Les trois extensions demandées : comparaison de deux valeurs (CMP), décalage d'un opérande vers la gauche ou vers la droite (LSL et LSR), et branchement avec sauvegarde de l'adresse de retour (BL). |
+| Régression | Le fait de relancer les anciens tests après une modification, pour vérifier que rien n'a été cassé. |
+| Commit, tag | Un commit est une version enregistrée dans Git. Un tag est un nom donné à une version importante. |
+
+## Organisation de l'équipe
+
+Ce tableau dit ce que fait chaque membre. Chacun a une partie technique (une extension du processeur, la vérification ou les schémas d'architecture) et un document de pratique de l'ingénierie (E1 à E6).
+
+La dernière colonne indique **le travail que chaque membre relit**.
+
+| Membre | Partie technique | Document | Relecture technique du travail de |
+|---|---|---|---|
+| Bienvenu | Instruction CMP ; intégration du dépôt ; régression finale | E1 et E2 ; assemblage du rapport, de la carte des preuves et de la présentation ; remise | Blandine (la vérification) |
+| Paniol | Décalage LSL et LSR (tests S1 à S10, et test C5) | E5 | Owen (l'instruction BL) |
+| Owen | Instruction BL et extension de signe (tests B1 à B8) | E3 | Paniol (le décalage) |
+| Blandine | Vérification (tests R1 à R7, fichiers CSV, cas de diagnostic) | E6 | Bienvenu (l'instruction CMP) |
+| Olivier | Schémas d'architecture des extensions et schéma intégré, vérifiés contre le code VHDL ; tableau d'impact des modules ; essai du README sur un poste neuf | E4 | Bienvenu (l'intégration et le README) |
+
+Chaque membre écrit aussi sa propre proposition E7 et prépare ses diapositives.
+
+## Les douze tâches du projet
+
+Le travail est découpé en douze tâches. La colonne « Responsable » indique le membre qui doit mener la tâche à terme.
+
+| Tâche | Contenu | Responsable |
+|---|---|---|
+| Tâche0 | Mise en place du dépôt et de la base du Lab 4 | Bienvenu |
+| Tâche1 | Carte du Lab 4 et schéma de référence | Bienvenu |
+| Tâche2 | Instruction CMP | Bienvenu |
+| Tâche3 | Décalage LSL et LSR | Paniol |
+| Tâche4 | Instruction BL et extension de signe | Owen |
+| Tâche5 | Intégration finale, fichiers CSV des tests, schéma intégré, étiquette `v1.0.0` | Bienvenu pour l'intégration ; Blandine pour les fichiers CSV et le cas de diagnostic ; Olivier pour le schéma intégré et le tableau d'impact des modules |
+| Tâche6 | Document E3 : réponse à un défaut de BL déjà publié | Owen |
+| Tâche7 | Documents E4 (provenance et licence), E5 (risque FPGA) et E6 (économie) | E4 : Olivier ; E5 : Paniol ; E6 : Blandine |
+| Tâche8 | Document E7 : recherche autonome | Chaque membre pour sa proposition (cinq propositions) ; Bienvenu pour le développement de l'idée retenue |
+| Tâche9 | Documents E1 (README et reproductibilité) et E2 (contribution de l'équipe) | Bienvenu ; Olivier essaie le README sans aide |
+| Tâche10 | Rapport final, carte des preuves, présentation | Bienvenu pour l'assemblage ; chaque membre pour sa section et ses diapositives |
+| Tâche11 | Gel de la version finale et remise | Bienvenu |
+
+## Entrées
+
+Chaque ligne regroupe le travail fait sur une même tâche. La dernière colonne donne la version enregistrée dans Git, quand il y en a une.
+
+| Date | Tâche | Auteur | Ce qui a été fait | Résultat | Problème rencontré et résolution | Commit ou étiquette |
+|---|---|---|---|---|---|---|
+| 2026-11-16 au 2026-11-20 | Organisation | Bienvenu | Lecture complète du guide et du gabarit de remise ; plan de travail en douze tâches ; répartition du travail entre les cinq membres ; calendrier de travail | Plan, répartition des rôles et calendrier établis. | | |
+| 2026-11-18 | Tâche0 | Bienvenu | Création du dépôt Git avec l'arborescence du projet ; copie de la base du Lab 4 ; création du projet Vivado 2022.2 ; simulation de la base | 20 instructions vérifiées sur 20, aucune erreur | La première simulation a échoué, car les fichiers n'étaient pas en VHDL 2008. Résolution : passage de tous les fichiers en VHDL 2008 | `f408176`, étiquette `baseline-lab4` |
+| 2026-11-18 au 2026-11-19 | Tâche1 | Bienvenu | Dessin du schéma de référence, vérifié bloc par bloc par rapport au code VHDL ; recherche des figures du manuel dont il s'inspire ; réalisation du schéma dans draw.io ; lecture du code de la base pour préparer les extensions | Schéma conforme au code, adapté de Harris et Harris, figure 7.13 (page 398) et figure 7.14 (page 399).<br>Trois constats sur la base : (1) le programme du Lab 4 ne contient aucun branchement ; (2) le bloc `extend` remplit l'offset de branchement avec des zéros au lieu de recopier son signe ; (3) le décodeur principal ne reçoit pas le bit 24, qui distingue B de BL | | étiquette `tache1-schema` |
+| 2026-11-18 | Tâche2 | Bienvenu | Écriture d'un modèle de référence qui calcule à l'avance les résultats attendus (`03_TESTBENCH/tools/isa.py`) ; écriture du testbench `tb_mp1` et de la suite de tests CMP (23 cycles) ; lancement de cette suite sur la base, puis ajout de CMP : nouveau signal NoWrite dans le décodeur ALU, qui bloque l'écriture du registre dans la logique conditionnelle | Le modèle retrouve les 20 résultats du Lab 4.<br>Sur la base, la suite CMP échoue sur 21 cycles sur 23 : les tests détectent bien l'absence de CMP.<br>Après l'ajout de CMP : 23 cycles sur 23 (tests C1, C2, C3, C4, C6 et C7), et le programme du Lab 4 reste à 20 sur 20 | Le test C5 a besoin de la valeur 0x80000000, qu'on ne peut pas construire sans le décalage. Il est reporté à la Tâche3 | étiquette `tache2-cmp` |
+| 2026-11-22 | Tâche2 | Bienvenu | Simulation de la suite CMP et du programme du Lab 4 dans Vivado 2022.2 ; captures du chronogramme pour les tests C1 à C7 | Suite CMP : 23 cycles sur 23 ; programme du Lab 4 : 20 instructions sur 20 | Aucun chronogramme ne s'affichait. Résolution : ajout manuel des signaux dans une configuration de chronogramme enregistrée | étiquette `tache2-cmp` |
