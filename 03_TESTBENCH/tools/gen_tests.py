@@ -11,7 +11,7 @@ import sys
 import isa
 from isa import dp, mem, br_to
 
-R0, R1, R2, R3, R4, R5, R6, R7, R8, R9 = range(10)
+R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 = range(13)
 
 
 def suite_cmp():
@@ -44,24 +44,137 @@ def suite_cmp():
     return P
 
 
-SUITES = {"CMP": (suite_cmp, dict(cmp=True, shift=False, bl=False, sext=False))}
+def suite_reg():
+    """R1-R7 : regression de la base du Lab 4 (Blandine, Tache5).
+    Le programme n'utilise que des instructions du Lab 4 (operandes registre non decales,
+    branchement vers l'avant) : ses resultats attendus sont les memes a toutes les etapes
+    du projet (base, CMP, decalage, BL, extension de signe). gen_tests.py le verifie.
+    Les valeurs sont choisies pour que chaque test distingue une bonne implementation
+    d'une erreur plausible (voir les commentaires)."""
+    P = []
+    a = lambda w, txt, i="--": P.append((w, txt, i))
+    # preparation : deux motifs ou ADD, AND et ORR donnent trois resultats differents
+    a(dp("ADD", R1, R7, ("#", 0xCC)), "ADD   R1, R7, #0xCC ; R1 = 0xCC = 1100 1100")
+    a(dp("ADD", R2, R7, ("#", 0xAA)), "ADD   R2, R7, #0xAA ; R2 = 0xAA = 1010 1010")
+    # R1 : arithmetique registre
+    a(dp("ADD", R3, R1, ("R", R2)), "ADD   R3, R1, R2    ; 0xCC + 0xAA = 0x176 (retenue vers le bit 8)", "R1")
+    a(dp("SUB", R4, R2, ("R", R1)), "SUB   R4, R2, R1    ; 0xAA - 0xCC = 0xFFFFFFDE ; S = 0 : flags inchanges", "R1")
+    a(dp("SUB", R5, R1, ("R", R2), s=1), "SUBS  R5, R1, R2    ; 0xCC - 0xAA = 0x22 ; NZCV <- 0010", "R1")
+    # R2 : logique registre
+    a(dp("AND", R6, R1, ("R", R2)), "AND   R6, R1, R2    ; 0x88 ; flags de SUBS visibles : 0010", "R2")
+    a(dp("ORR", R8, R1, ("R", R2)), "ORR   R8, R1, R2    ; 0xEE", "R2")
+    a(dp("AND", R9, R1, ("R", R7), s=1), "ANDS  R9, R1, R7    ; 0 ; N,Z <- 0,1 ; C,V gardes (FlagW = 10)", "R2")
+    a(dp("ADD", R10, R8, ("#", 0)), "ADD   R10, R8, #0   ; relit R8 = 0xEE ; NZCV = 0110 (C garde a 1)", "R2")
+    # R3 : immediats (ADD, SUB, AND, ORR) ; Imm8 = 0xFF doit etre etendu par des zeros
+    a(dp("ADD", R11, R7, ("#", 0xFF)), "ADD   R11, R7, #0xFF ; 0x000000FF (pas 0xFFFFFFFF)", "R3")
+    a(dp("SUB", R12, R11, ("#", 0x10)), "SUB   R12, R11, #0x10 ; 0xEF", "R3")
+    a(dp("AND", R11, R12, ("#", 0x3C)), "AND   R11, R12, #0x3C ; 0xEF & 0x3C = 0x2C", "R3")
+    a(dp("ORR", R11, R11, ("#", 0x41)), "ORR   R11, R11, #0x41 ; 0x2C | 0x41 = 0x6D", "R3")
+    # R5 : STR (adresse = Rn + Imm12, donnee = Rd)
+    a(mem("STR", R1, R7, 0x14), "STR   R1, [R7, #0x14] ; mem[0x14] <- 0xCC ; MemWrite = 1, RegWrite = 0", "R5")
+    a(mem("STR", R2, R7, 0x18), "STR   R2, [R7, #0x18] ; mem[0x18] <- 0xAA", "R5")
+    # R4 : LDR (relecture d'une valeur ecrite par R5)
+    a(mem("LDR", R12, R7, 0x14), "LDR   R12, [R7, #0x14] ; R12 <- mem[0x14] ; adresse 0x14", "R4")
+    a(dp("ADD", R9, R12, ("#", 0)), "ADD   R9, R12, #0   ; relit R12 : 0xCC (donnee chargee)", "R4")
+    # R6 : execution conditionnelle sans BL (condition signee LT/GE, ecritures registre et memoire)
+    a(dp("SUB", R9, R2, ("R", R1), s=1), "SUBS  R9, R2, R1    ; 0xAA - 0xCC < 0 : NZCV <- 1000", "R6")
+    a(dp("ADD", R9, R9, ("#", 1), "LT"), "ADDLT R9, R9, #1    ; N != V : executee, R9 = 0xFFFFFFDF", "R6")
+    a(dp("ADD", R9, R9, ("#", 1), "GE"), "ADDGE R9, R9, #1    ; N != V : ignoree, RegWrite = 0", "R6")
+    a(mem("STR", R1, R7, 0x18, "GE"), "STRGE R1, [R7, #0x18] ; ignoree : MemWrite = 0, mem[0x18] garde 0xAA", "R6")
+    a(dp("ADD", R8, R9, ("#", 0)), "ADD   R8, R9, #0    ; relit R9 : 0xFFFFFFDF (ADDGE sans effet)", "R6")
+    a(mem("LDR", R10, R7, 0x18), "LDR   R10, [R7, #0x18] ; R10 <- mem[0x18]", "R6")
+    a(dp("ADD", R10, R10, ("#", 0)), "ADD   R10, R10, #0  ; relit R10 : 0xAA (STRGE sans effet)", "R6")
+    # R7 : branchement ordinaire B (non pris, puis pris vers l'avant)
+    a(isa.br_to(4 * len(P), 0x70, "GE"), "BGE   0x70          ; N != V : non pris, PCSrc = 0, PC suivant = PC + 4", "R7")
+    a(isa.br_to(4 * len(P), 0x70), "B     0x70          ; pris : cible = PC + 8 + 4 x 2 = 0x70, PCSrc = 1", "R7")
+    a(dp("ADD", R0, R7, ("#", 0x11)), "ADD   R0, R7, #0x11 ; sautee : ne doit jamais s'executer", "R7")
+    a(dp("ADD", R0, R7, ("#", 0x22)), "ADD   R0, R7, #0x22 ; sautee : ne doit jamais s'executer", "R7")
+    a(dp("ADD", R1, R0, ("#", 0)), "ADD   R1, R0, #0    ; adresse 0x70 ; relit R0 : 0 (les deux ADD sautees)", "R7")
+    assert 4 * (len(P) - 1) == 0x70
+    return P
+
+
+def suite_debug():
+    """Cas de diagnostic (Blandine, Tache5) : branchement vers l'arriere.
+    Les attendus sont ceux d'un processeur correct (extension de signe de Imm24).
+    Sur la base du Lab 4, extend remplit les 6 bits de poids fort avec des zeros :
+    le test echoue sur le PC (voir 04_RESULTS/DEBUG_CASE/)."""
+    P = []
+    a = lambda w, txt, i="--": P.append((w, txt, i))
+    # Imm8 = 0x20 : le champ Instr(3:0) vaut 0 et WriteData lit R0, jamais ecrit (voir verifier_reset)
+    a(dp("ADD", R1, R7, ("#", 0x20)), "ADD   R1, R7, #0x20")
+    a(isa.br_to(0x04, 0x10), "B     0x10          ; vers l'avant", "DBG")
+    a(dp("ADD", R2, R2, ("#", 1)), "ADD   R2, R2, #1    ; cible du branchement arriere", "DBG")
+    a(isa.br_to(0x0C, 0x14), "B     0x14          ; vers l'avant", "DBG")
+    a(isa.br_to(0x10, 0x08), "B     0x08          ; vers l'ARRIERE : Imm24 = 0xFFFFFC (-4 mots)", "DBG")
+    a(dp("ADD", R3, R2, ("#", 0)), "ADD   R3, R2, #0    ; relit R2 : 1", "DBG")
+    return P
+
+
+# nom : (programme, etape du processeur pour les attendus, nombre de cycles ou None = un par instruction)
+SUITES = {"CMP":   (suite_cmp,   dict(cmp=True, shift=False, bl=False, sext=False), None),
+          "REG":   (suite_reg,   dict(cmp=True, shift=False, bl=False, sext=False), 27),
+          "DEBUG": (suite_debug, dict(cmp=True, shift=False, bl=False, sext=True),  6)}
+
+# suites dont les attendus ne doivent pas dependre de l'etape du projet (regression)
+INVARIANTES = ("REG",)
+
+
+def toutes_les_etapes():
+    for cmp in (False, True):
+        for shift in (False, True):
+            for bl in (False, True):
+                for sext in (False, True):
+                    yield dict(cmp=cmp, shift=shift, bl=bl, sext=sext)
+
+
+def verifier_reset(P, name):
+    """Pendant le reset (0 a 22 ns), seul le PC est remis a 0 : l'instruction de l'adresse 0
+    s'execute deja aux fronts de 5 ns et 15 ns et peut ecrire son registre destination avant
+    le premier cycle verifie (20 ns). Si elle relit ce registre (Rn, ou le champ Instr(3:0)
+    qui alimente WriteData), le cycle 1 observe ne correspond plus au modele, qui part de
+    registres a 0. Defaut de methode decouvert sur la suite DEBUG (Tache5) : on l'interdit."""
+    w = P[0][0]
+    op = (w >> 26) & 3
+    ecrit = op == 0 or (op == 1 and (w >> 20) & 1)          # traitement de donnees ou LDR
+    if ecrit:
+        rd, rn, rm = (w >> 12) & 15, (w >> 16) & 15, w & 15
+        assert rd not in (rn, rm), (f"suite {name} : l'instruction 0 ecrit R{rd} et le relit ; "
+                                    "elle s'execute deja pendant le reset (voir verifier_reset)")
 
 
 def generate(out, name, stage):
-    P = SUITES[name][0]()
+    func, _, n_cycles = SUITES[name]
+    P = func()
+    verifier_reset(P, name)
     prog = [w for w, _, _ in P]
-    tr, R, F = isa.run(prog, len(P), **stage)
-    # le programme est lineaire : le cycle k execute l'instruction k
-    ids = [i for _, _, i in P]
-    assert [t["PC"] for t in tr] == [4 * k for k in range(len(P))]
+    n = len(P) if n_cycles is None else n_cycles
+    tr, R, F = isa.run(prog, n, **stage)
+    if n_cycles is None:
+        # le programme est lineaire : le cycle k execute l'instruction k
+        assert [t["PC"] for t in tr] == [4 * k for k in range(len(P))]
+    if name in INVARIANTES:
+        for st in toutes_les_etapes():
+            assert isa.run(prog, n, **st)[0] == tr, f"suite {name} : attendus differents a l'etape {st}"
+    # l'ID d'un cycle est celui de l'instruction executee a ce cycle
+    ids = [P[(t["PC"] >> 2) % len(P)][2] if t["PC"] < 4 * len(P) else "--" for t in tr]
     isa.write_program(os.path.join(out, f"{name}_instr.txt"), prog)
     isa.write_expected(os.path.join(out, f"{name}_attendu.txt"), tr, ids, name)
+    executee = {}
+    for t in tr:
+        executee.setdefault(t["PC"], t)
     with open(os.path.join(out, f"{name}_listing.txt"), "w", newline="\r\n") as f:
         f.write(f"Suite {name} - programme et resultats attendus (modele de reference)\n")
         f.write("Adr   Code      ID    Assembleur                                                              ALUResult NZCV avant RW\n")
-        for k, ((w, txt, i), t) in enumerate(zip(P, tr)):
-            f.write(f"{4*k:04X}  {w:08X}  {i:<4}  {txt:<70}  {t['ALUResult']:08X}  "
-                    f"{isa.flags_str(t['Flags'])}       {t['RegWrite']}\n")
+        for k, (w, txt, i) in enumerate(P):
+            t = executee.get(4 * k)
+            if t is None:
+                f.write(f"{4*k:04X}  {w:08X}  {i:<4}  {txt:<70}  (non executee)\n")
+            else:
+                f.write(f"{4*k:04X}  {w:08X}  {i:<4}  {txt:<70}  {t['ALUResult']:08X}  "
+                        f"{isa.flags_str(t['Flags'])}       {t['RegWrite']}\n")
+        if n_cycles is not None:
+            f.write("Ordre d'execution (PC par cycle) : " + " ".join(f"{t['PC']:02X}" for t in tr) + "\n")
         f.write("Registres a la fin : " + " ".join(f"R{k}={v:X}" for k, v in enumerate(R[:15])) + "\n")
     return P, tr
 
@@ -69,6 +182,6 @@ def generate(out, name, stage):
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    for name, (_, stage) in SUITES.items():
+    for name, (_, stage, _) in SUITES.items():
         generate(out, name, stage)
         print("suite", name, "generee")

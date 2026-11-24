@@ -1,33 +1,33 @@
 ﻿TestID,Purpose,InitialState,InstructionSequence,Expected,Observed,Status,EvidencePath
-C1,CMP equality / Z,,,,,,
-C2,CMP positive subtraction,,,,,,
-C3,CMP negative subtraction,,,,,,
-C4,CMP carry/borrow-sensitive,,,,,,
-C5,CMP signed-overflow-sensitive,,,,,,
-C6,CMP no register write,,,,,,
-C7,CMP flags drive conditional execution,,,,,,
-S1,LSL #0,,,,,,
-S2,LSL #1,,,,,,
-S3,multi-bit LSL,,,,,,
-S4,ordinary LSR,,,,,,
-S5,LSR MSB=1 zero fill,,,,,,
-S6,shift-to-zero,,,,,,
-S7,AND shifted,,,,,,
-S8,ORR shifted,,,,,,
-S9,unshifted register regression,,,,,,
-S10,immediate-path regression,,,,,,
-B1,ordinary B / R14 unchanged,,,,,,
-B2,forward BL,,,,,,
-B3,PC+4 vs PC+8,,,,,,
-B4,backward BL,,,,,,
-B5,conditional BL true,,,,,,
-B6,conditional BL false / R14 unchanged,,,,,,
-B7,normal register write after BL,,,,,,
-B8,LR persistence,,,,,,
-R1,baseline arithmetic register,,,,,,
-R2,baseline logical register,,,,,,
-R3,baseline immediate,,,,,,
-R4,LDR,,,,,,
-R5,STR,,,,,,
-R6,baseline conditional execution,,,,,,
-R7,ordinary branch,,,,,,
+C1,CMP equality / Z,Flags 0000 ; R1 = 5 ; R2 = 5,"CMP R1, R2 (0xE1510002, adresse 0x08), puis ADD R1, R7, #9","ALUResult = 0 ; RegWrite = 0 ; NZCV après CMP = 0110 (Z = 1, C = 1)",Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C1_a_C6_CMP_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+C2,CMP positive subtraction,R1 = 9 ; R2 = 4,"CMP R1, R2 (0x14)",ALUResult = 0x00000005 ; RegWrite = 0 ; NZCV = 0010,Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C1_a_C6_CMP_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+C3,CMP negative subtraction,R1 = 9 ; R2 = 4,"CMP R2, R1 (0x18), puis SUB R3, R7, #1","ALUResult = 0xFFFFFFFB ; RegWrite = 0 ; NZCV = 1000 (N = 1, C = 0 : emprunt)",Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C1_a_C6_CMP_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+C4,CMP carry/borrow-sensitive,R3 = 0xFFFFFFFF ; R4 = 1,"CMP R3, R4 (0x24), puis ADD R0, R7, #0x5A",ALUResult = 0xFFFFFFFE ; RegWrite = 0 ; NZCV = 1010 (N = 1 mais C = 1 : pas d'emprunt en non signé),Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C1_a_C6_CMP_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+C5,CMP signed-overflow-sensitive,R1 = 0x80000000 (construit par décalage) ; R2 = 1,"CMP R1, R2 (suite SHIFT)",ALUResult = 0x7FFFFFFF ; RegWrite = 0 ; NZCV = 0011 (N = 0 alors que l'opérande était négatif : V = 1),"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+C6,CMP no register write,R0 = 0x5A ; R3 = 0xAB ; R1 = 9 ; R2 = 4,"CMP R1, R2 (0x30, champ Rd = 0), puis ADD R5, R0, #0 et ADD R6, R3, #0",RegWrite = 0 pendant CMP ; R0 relu = 0x0000005A ; R3 relu = 0x000000AB,Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C1_a_C6_CMP_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+C7,CMP flags drive conditional execution,R1 = 7 ; R2 = 7 ; R3 = 0xAB,"CMP R1, R2 (0x44) ; ADDEQ R3, R3, #1 ; ADDNE R3, R3, #1 ; ADD R8, R3, #0 ; CMPNE R1, R7 ; ADD R9, R7, #0","NZCV = 0110 ; ADDEQ exécutée (R3 = 0xAC, RegWrite = 1) ; ADDNE ignorée (RegWrite = 0) ; R3 relu = 0xAC ; CMPNE ignorée : NZCV reste 0110",Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C7_CMP_condition_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+S1,LSL #0,,,Valeur non triviale (ex. 0x12345678) ; LSL #0 : opérande inchangé,"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+S2,LSL #1,,,0x00000003 LSL #1 = 0x00000006,"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+S3,multi-bit LSL,,,LSL #4 : décalage de plusieurs bits,"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+S4,ordinary LSR,,,LSR ordinaire,"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+S5,LSR MSB=1 zero fill,,,0x80000000 LSR #1 = 0x40000000 (pas 0xC0000000),"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+S6,shift-to-zero,,,Décalage qui donne 0,"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+S7,AND shifted,,,AND avec opérande décalé,"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+S8,ORR shifted,,,ORR avec opérande décalé,"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+S9,unshifted register regression,,,Opération registre non décalée inchangée,"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+S10,immediate-path regression,,,Chemin immédiat inchangé,"En attente : suite SHIFT (Tâche3, Paniol)",En attente,04_RESULTS/SHIFT/ (à venir)
+B1,ordinary B / R14 unchanged,,,B ordinaire : R14 inchangé,"En attente : suite BL (Tâche4, Owen)",En attente,04_RESULTS/BL/ (à venir)
+B2,forward BL,,,"BL vers l'avant : PC = cible, R14 = PC + 4","En attente : suite BL (Tâche4, Owen)",En attente,04_RESULTS/BL/ (à venir)
+B3,PC+4 vs PC+8,,,Distinction PC + 8 (cible) et PC + 4 (R14),"En attente : suite BL (Tâche4, Owen)",En attente,04_RESULTS/BL/ (à venir)
+B4,backward BL,,,BL vers l'arrière (extension de signe de Imm24),"En attente : suite BL (Tâche4, Owen)",En attente,04_RESULTS/BL/ (à venir)
+B5,conditional BL true,,,BL conditionnel vrai : branchement et R14 écrit,"En attente : suite BL (Tâche4, Owen)",En attente,04_RESULTS/BL/ (à venir)
+B6,conditional BL false / R14 unchanged,,,"BL conditionnel faux : PC séquentiel, R14 inchangé","En attente : suite BL (Tâche4, Owen)",En attente,04_RESULTS/BL/ (à venir)
+B7,normal register write after BL,,,Écriture registre normale après BL,"En attente : suite BL (Tâche4, Owen)",En attente,04_RESULTS/BL/ (à venir)
+B8,LR persistence,,,R14 conservé jusqu'à sa relecture,"En attente : suite BL (Tâche4, Owen)",En attente,04_RESULTS/BL/ (à venir)
+R1,baseline arithmetic register,Flags 0000 ; R1 = 0xCC ; R2 = 0xAA,"ADD R3, R1, R2 (0x08) ; SUB R4, R2, R1 (0x0C) ; SUBS R5, R1, R2 (0x10)","ALUResult = 0x176, puis 0xFFFFFFDE (flags inchangés, S = 0), puis 0x22 ; RegWrite = 1 ; NZCV après SUBS = 0010",Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R2,baseline logical register,NZCV = 0010 ; R1 = 0xCC ; R2 = 0xAA ; R7 = 0,"AND R6, R1, R2 (0x14) ; ORR R8, R1, R2 (0x18) ; ANDS R9, R1, R7 (0x1C) ; ADD R10, R8, #0 (0x20)","ALUResult = 0x88, puis 0xEE, puis 0 ; ANDS met N,Z à 0,1 et garde C,V : NZCV = 0110 ; R8 relu = 0xEE",Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R3,baseline immediate,R7 = 0,"ADD R11, R7, #0xFF (0x24) ; SUB R12, R11, #0x10 ; AND R11, R12, #0x3C ; ORR R11, R11, #0x41","ALUResult = 0x000000FF (Imm8 étendu par des zéros), puis 0xEF, puis 0x2C, puis 0x6D",Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R4,LDR,mem[0x14] = 0xCC (écrit par R5),"LDR R12, [R7, #0x14] (0x3C) ; ADD R9, R12, #0 (0x40)",ALUResult (adresse) = 0x14 ; RegWrite = 1 ; MemWrite = 0 ; R12 relu = 0xCC,Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R5,STR,R1 = 0xCC ; R2 = 0xAA ; R7 = 0,"STR R1, [R7, #0x14] (0x34) ; STR R2, [R7, #0x18] (0x38)",ALUResult = 0x14 puis 0x18 ; WriteData = 0xCC puis 0xAA ; MemWrite = 1 ; RegWrite = 0,Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R6,baseline conditional execution,R1 = 0xCC ; R2 = 0xAA ; mem[0x18] = 0xAA,"SUBS R9, R2, R1 (0x44) ; ADDLT R9, R9, #1 ; ADDGE R9, R9, #1 ; STRGE R1, [R7, #0x18] ; ADD R8, R9, #0 ; LDR R10, [R7, #0x18] ; ADD R10, R10, #0",NZCV = 1000 ; ADDLT exécutée (R9 = 0xFFFFFFDF) ; ADDGE ignorée (RegWrite = 0) ; STRGE ignorée (MemWrite = 0) ; R9 relu = 0xFFFFFFDF ; mem[0x18] relue = 0xAA,Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R7,ordinary branch,NZCV = 1000 (GE faux) ; R0 = 0,"BGE 0x70 (0x60) ; B 0x70 (0x64) ; ADD R0, R7, #0x11 et ADD R0, R7, #0x22 sautées ; ADD R1, R0, #0 (0x70)","BGE : PCSrc = 0, PC suivant = 0x64 ; B : ALUResult = 0x70, PCSrc = 1, RegWrite = 0, PC suivant = 0x70 ; R0 relu = 0 (instructions sautées jamais exécutées)",Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
