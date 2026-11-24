@@ -2,19 +2,17 @@
 
 Auteure : Blandine (Tâche5). Relecture : Bienvenu.
 
-> **À COMPLÉTER avant la remise (puis retirer cet encadré)** : les résultats « Retest » et « Régression » ci-dessous sont ceux prévus par le modèle de référence. Ils doivent être confirmés dans Vivado 2022.2, et les fichiers `vivado_DEBUG_avant_correction_ECHEC.log`, `vivado_DEBUG_apres_correction_REUSSI.log`, `DEBUG_chronogramme_avant.png` et `DEBUG_chronogramme_apres.png` doivent être ajoutés à ce dossier.
-
 ## Résumé
 
 | Étape | Contenu |
 |---|---|
-| Symptôme | La suite DEBUG échoue aux cycles 3 à 6 : le PC vaut 0x04000008 au lieu de 0x00000008 après un branchement vers l'arrière. Les registres finaux sont pourtant corrects (R3 = 1). |
+| Symptôme | La suite DEBUG échoue aux cycles 3 à 6 (Vivado 2022.2) : le PC vaut 0x04000008 au lieu de 0x00000008 après un branchement vers l'arrière. Les registres finaux sont pourtant corrects (R3 = 1). |
 | Hypothèse | (a) Le test est faux : mauvais codage de l'offset. (b) Le chemin de données calcule mal la cible : l'immédiat Imm24 n'est pas étendu avec son signe. |
-| Preuve | L'instruction 0xEAFFFFFC est correcte (cible 0x08 = 0x10 + 8 − 16). Les deux branchements vers l'avant réussissent. Au cycle 3, ALUResult = 0x04000008 = PC + 8 (0x18) + 0x03FFFFF0, donc SrcB = 0x03FFFFF0 au lieu de 0xFFFFFFF0. |
+| Preuve | L'instruction 0xEAFFFFFC est correcte (cible 0x08 = 0x10 + 8 − 16). Les deux branchements vers l'avant réussissent. Au cycle 3, le chronogramme montre ExtImm = 0x03FFFFF0 au lieu de 0xFFFFFFF0, et ALUResult = 0x04000008 = PC + 8 (0x18) + 0x03FFFFF0. |
 | Cause | Dans `extend.vhd`, le mode ImmSrc = 10 concatène `"000000"` devant Imm24 : les 6 bits de poids fort valent 0 au lieu de recopier le bit de signe Instr(23). |
 | Correction | `Signe6 <= (others => Instr(23))`, puis `Signe6 & Instr(23 downto 0) & "00"` (`extend_corrige.vhd`). |
-| Retest | La suite DEBUG passe : 6 cycles sur 6. |
-| Régression | Suites REG (R1 à R7), CMP (C1 à C7) et programme du Lab 4 (20 instructions) relancées sans erreur. |
+| Retest | Avec `extend_corrige.vhd`, la suite DEBUG passe : 6 cycles sur 6 (ExtImm = 0xFFFFFFF0). |
+| Régression | Suite REG (R1 à R7) relancée avec la correction : 27 cycles sur 27. CMP et le programme du Lab 4 seront relancés à l'intégration de la Tâche4. |
 
 ## 1. Symptôme
 
@@ -29,7 +27,7 @@ Le programme de la suite DEBUG (`03_TESTBENCH/instructions/DEBUG_listing.txt`) f
 | 0x10 | EAFFFFFC | B 0x08 | vers l'arrière : Imm24 = 0xFFFFFC, soit −4 mots |
 | 0x14 | E2823000 | ADD R3, R2, #0 | relit R2 |
 
-L'ordre d'exécution attendu est 0x00, 0x04, 0x10, 0x08, 0x0C, 0x14. Sur le processeur actuel, le testbench `tb_debug` signale quatre cycles en erreur :
+L'ordre d'exécution attendu est 0x00, 0x04, 0x10, 0x08, 0x0C, 0x14. Sur le processeur actuel, le testbench `tb_debug` signale quatre cycles en erreur (extrait de `vivado_DEBUG_avant_correction_ECHEC.log`) :
 
 ```
 DBG  cycle 3 : PC=00000010 Instr=EAFFFFFC ALUResult=04000008 ... | ALUResult attendu 00000008  ERREUR
@@ -61,7 +59,7 @@ Ce premier essai montre concrètement la distinction demandée par le guide : un
 
 **Le test est correct.** Le codage 0xEAFFFFFC se vérifie à la main : cond = 1110 (AL), bits 27 à 24 = 1010 (B), Imm24 = 0xFFFFFC = −4. La cible vaut PC + 8 + (−4) × 4 = 0x10 + 8 − 16 = 0x08, ce qui est bien l'adresse voulue. Les deux branchements vers l'avant (cycles 2 et 5) utilisent le même chemin et la même fonction `br_to`, et le cycle 2 réussit. L'hypothèse (a) est rejetée.
 
-**Le défaut est dans le calcul de la cible.** Au cycle 3, l'ALU additionne SrcA = R15 = PC + 8 = 0x18 et SrcB = ExtImm. Le résultat observé, 0x04000008, donne :
+**Le défaut est dans le calcul de la cible.** Au cycle 3, l'ALU additionne SrcA = R15 = PC + 8 = 0x18 et SrcB = ExtImm. Le chronogramme (`DEBUG_chronogramme_avant.png`, signal `dut/dp/ext/ExtImm`) montre directement ExtImm = 0x03FFFFF0. Le résultat observé, 0x04000008, le confirme :
 
 SrcB = 0x04000008 − 0x18 = 0x03FFFFF0
 
@@ -103,7 +101,9 @@ La correction définitive dans `02_HDL/final_design/extend.vhd` est intégrée a
 
 ## 6. Retest
 
-Avec `extend_corrige.vhd` à la place de `extend.vhd`, la suite DEBUG passe : 6 cycles sur 6, PC = 0x08, 0x0C et 0x14 aux cycles 4 à 6.
+Avec `extend_corrige.vhd` à la place de `extend.vhd`, la suite DEBUG passe dans Vivado 2022.2 : 6 cycles sur 6, 0 en erreur (« VALIDATION REUSSIE »). Au cycle 3, ExtImm vaut 0xFFFFFFF0 et ALUResult 0x00000008 ; le PC vaut 0x08, 0x0C et 0x14 aux cycles 4 à 6.
+
+Une difficulté pratique est apparue pendant le retest : après l'ajout de `extend_corrige.vhd` au projet, la commande `relaunch_sim` a recompilé l'ancienne version et la suite échouait encore. Il a fallu fermer la simulation (`close_sim`) et en lancer une nouvelle (`launch_simulation`). Le fichier `tb_debug_vhdl.prj` de Vivado confirme ensuite que c'est bien `04_RESULTS/DEBUG_CASE/extend_corrige.vhd` qui est compilé.
 
 Preuves :
 
@@ -115,13 +115,13 @@ Preuves :
 
 ## 7. Régression associée
 
-La correction touche `extend`, donc tous les chemins qui passent par ExtImm. Les suites suivantes ont été relancées après la correction :
+La correction touche `extend`, donc tous les chemins qui passent par ExtImm. La suite REG couvre les trois modes de `extend` (Imm8, Imm12 et Imm24 vers l'avant) ; elle a été relancée avec la correction :
 
 | Suite | Ce qu'elle protège | Résultat |
 |---|---|---|
-| REG (R1 à R7) | Immédiats Imm8 (R3), adresses Imm12 de LDR/STR (R4, R5), branchement vers l'avant (R7) | 27 cycles sur 27 |
-| CMP (C1 à C7) | Opérandes immédiats de la préparation | 23 cycles sur 23 |
-| Programme du Lab 4 | Ligne de base complète | 20 instructions sur 20 |
+| REG (R1 à R7) | Immédiats Imm8 (R3), adresses Imm12 de LDR/STR (R4, R5), branchement vers l'avant (R7) | 27 cycles sur 27 (`04_RESULTS/REGRESSION/vivado_REG_apres_correction_extend.log`) |
+| CMP (C1 à C7) | Opérandes immédiats de la préparation | À relancer à l'intégration de la Tâche4 |
+| Programme du Lab 4 | Ligne de base complète | À relancer à l'intégration de la Tâche4 |
 
 ## 8. Ce que ce cas nous apprend sur la vérification
 

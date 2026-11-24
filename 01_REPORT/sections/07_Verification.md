@@ -1,6 +1,6 @@
 # 7. Vérification, régression et diagnostic
 
-> **À COMPLÉTER avant la remise (puis retirer ces encadrés)** : les résultats de la suite REG et du cas de diagnostic sont ceux prévus par le modèle de référence. Ils doivent être confirmés dans Vivado 2022.2. Les sections 7.4 et 7.5 seront complétées quand les suites SHIFT (Tâche3) et BL (Tâche4) seront intégrées.
+> **À COMPLÉTER (puis retirer cet encadré)** : la section 7.5 et les lignes S et B du bilan seront complétées quand les suites SHIFT (Tâche3) et BL (Tâche4) seront intégrées.
 
 ## 7.1 Méthode : prédire avant de simuler
 
@@ -34,9 +34,11 @@ Programme : `03_TESTBENCH/instructions/REG_listing.txt` (29 instructions, 27 cyc
 
 Les tests R4 et R5 sont placés dans cet ordre (STR avant LDR) parce que LDR doit relire une valeur connue et différente de 0, la valeur initiale de la mémoire. Le guide permet de réutiliser B1 pour R7 et S10 pour R3. Nous ne l'avons pas fait : la suite REG reste indépendante des Tâches 3 et 4 et peut être relancée seule à n'importe quelle étape.
 
-**Résultat :** [À COMPLÉTER : « suite REG : 27 cycles sur 27, sans erreur (Vivado 2022.2) »]. Preuves : `04_RESULTS/REGRESSION/vivado_REG_REUSSI.log` et `04_RESULTS/REGRESSION/REG_chronogramme.png` (figure 7.1).
+**Résultat :** suite REG : 27 cycles sur 27, 0 en erreur, dans Vivado 2022.2 (« VALIDATION REUSSIE »). Les valeurs observées sont identiques, cycle par cycle, à celles prévues par le modèle. Preuves : `04_RESULTS/REGRESSION/vivado_REG_REUSSI.log`, `REG_chronogramme_R3_R7.png` et `REG_chronogramme_R7.png` (figure 7.1).
 
-[Figure 7.1 : chronogramme de la suite REG (TestID, PC, Instr, ALUResult, WriteData, Flags, RegWrite, MemWrite, PCSrc), autour des tests R6 et R7.]
+Sur la figure 7.1, on voit notamment : les deux STR de R5 avec MemWrite = 1 ; les drapeaux qui passent de 0110 à 1000 au SUBS de R6 ; ADDGE et STRGE bloquées (CondEx = 0, RegWrite = 0, MemWrite = 0) ; puis, pour R7, BGE non pris (PCSrc = 0), B pris (PCSrc = 1, ALUResult = 0x70) et le PC qui passe directement de 0x64 à 0x70.
+
+[Figure 7.1 : `04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png` (et `REG_chronogramme_R7.png`).]
 
 Le programme complet du Lab 4 (20 instructions, `tb_top_lab4`) est aussi relancé après chaque extension. Après CMP, il donne 20 instructions sur 20 (`04_RESULTS/CMP/vivado_LAB4_regression_apres_CMP.log`).
 
@@ -64,9 +66,9 @@ Le premier essai a d'ailleurs montré qu'un échec ne désigne pas forcément le
 
 **Correction.** `Signe6 <= (others => Instr(23))`, puis `Signe6 & Instr(23 downto 0) & "00"` (`04_RESULTS/DEBUG_CASE/extend_corrige.vhd`). La correction définitive est intégrée avec la Tâche4.
 
-**Retest et régression.** [À COMPLÉTER : « suite DEBUG : 6 cycles sur 6 ; suites REG, CMP et programme du Lab 4 relancées sans erreur »]. Preuves : `vivado_DEBUG_avant_correction_ECHEC.log`, `vivado_DEBUG_apres_correction_REUSSI.log` et figure 7.2.
+**Retest et régression.** Avec la correction, la suite DEBUG donne 6 cycles sur 6 (ExtImm = 0xFFFFFFF0, ALUResult = 0x08), et la suite REG relancée donne toujours 27 cycles sur 27. Preuves dans `04_RESULTS/DEBUG_CASE/` : `vivado_DEBUG_avant_correction_ECHEC.log`, `vivado_DEBUG_apres_correction_REUSSI.log`, figure 7.2 ; et `04_RESULTS/REGRESSION/vivado_REG_apres_correction_extend.log`.
 
-[Figure 7.2 : chronogrammes de la suite DEBUG avant et après la correction, cycles 3 à 6 (PC, Instr, SrcB, ALUResult, PCSrc).]
+[Figure 7.2 : `DEBUG_chronogramme_avant.png` (ExtImm = 03fffff0, ALUResult = 04000008, puis PC = 04000008 alors que ExpPC = 00000008) et `DEBUG_chronogramme_apres.png` (ExtImm = fffffff0, PC = ExpPC à chaque cycle).]
 
 Ce cas justifie un choix de méthode : un test de branchement doit comparer le PC à chaque cycle. Une vérification limitée aux registres finaux aurait déclaré ce processeur correct.
 
@@ -77,9 +79,9 @@ Ce cas justifie un choix de méthode : un test de branchement doit comparer le P
 | CMP | C1 à C7 | CMP, `tb_cmp` | 23 cycles sur 23 (C5 dans la suite SHIFT) |
 | Décalage | S1 à S10 (+ C5) | SHIFT | [À compléter] |
 | BL | B1 à B8 | BL | [À compléter] |
-| Régression du Lab 4 | R1 à R7 | REG, `tb_reg` | [À compléter : 27 cycles sur 27] |
+| Régression du Lab 4 | R1 à R7 | REG, `tb_reg` | 27 cycles sur 27 (aussi après la correction de `extend`) |
 | Ligne de base | 20 instructions | `tb_top_lab4` | 20 sur 20 après CMP |
-| Diagnostic | DBG | DEBUG, `tb_debug` | [À compléter : échec avant, 6 sur 6 après] |
+| Diagnostic | DBG | DEBUG, `tb_debug` | 4 cycles en erreur avant la correction ; 6 sur 6 après |
 
 Le détail de chaque test (état initial, séquence, attendu, observé, statut, preuve) est dans `03_TESTBENCH/expected_results/ExpectedResults.csv`. La synthèse est dans `03_TESTBENCH/regression/RegressionSummary.csv`.
 
