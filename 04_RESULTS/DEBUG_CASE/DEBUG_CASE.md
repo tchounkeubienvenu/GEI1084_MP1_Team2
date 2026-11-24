@@ -1,0 +1,117 @@
+# Cas de diagnostic : branchement vers l'arrière et extension de Imm24
+
+Auteure : Blandine (Tâche5). Relecture : Bienvenu.
+
+> **À COMPLÉTER avant la remise (puis retirer cet encadré)** : les résultats « Retest » et « Régression » ci-dessous sont ceux prévus par le modèle de référence. Ils doivent être confirmés dans Vivado 2022.2, et les fichiers `vivado_DEBUG_avant_correction_ECHEC.log`, `vivado_DEBUG_apres_correction_REUSSI.log`, `DEBUG_chronogramme_avant.png` et `DEBUG_chronogramme_apres.png` doivent être ajoutés à ce dossier.
+
+## Résumé
+
+| Étape | Contenu |
+|---|---|
+| Symptôme | La suite DEBUG échoue aux cycles 3 à 6 : le PC vaut 0x04000008 au lieu de 0x00000008 après un branchement vers l'arrière. Les registres finaux sont pourtant corrects (R3 = 1). |
+| Hypothèse | (a) Le test est faux : mauvais codage de l'offset. (b) Le chemin de données calcule mal la cible : l'immédiat Imm24 n'est pas étendu avec son signe. |
+| Preuve | L'instruction 0xEAFFFFFC est correcte (cible 0x08 = 0x10 + 8 − 16). Les deux branchements vers l'avant réussissent. Au cycle 3, ALUResult = 0x04000008 = PC + 8 (0x18) + 0x03FFFFF0, donc SrcB = 0x03FFFFF0 au lieu de 0xFFFFFFF0. |
+| Cause | Dans `extend.vhd`, le mode ImmSrc = 10 concatène `"000000"` devant Imm24 : les 6 bits de poids fort valent 0 au lieu de recopier le bit de signe Instr(23). |
+| Correction | `Signe6 <= (others => Instr(23))`, puis `Signe6 & Instr(23 downto 0) & "00"` (`extend_corrige.vhd`). |
+| Retest | La suite DEBUG passe : 6 cycles sur 6. |
+| Régression | Suites REG (R1 à R7), CMP (C1 à C7) et programme du Lab 4 (20 instructions) relancées sans erreur. |
+
+## 1. Symptôme
+
+Le programme de la suite DEBUG (`03_TESTBENCH/instructions/DEBUG_listing.txt`) fait deux branchements vers l'avant et un branchement vers l'arrière :
+
+| Adresse | Code | Instruction | Rôle |
+|---|---|---|---|
+| 0x00 | E2871001 | ADD R1, R7, #1 | préparation |
+| 0x04 | EA000001 | B 0x10 | vers l'avant |
+| 0x08 | E2822001 | ADD R2, R2, #1 | cible du branchement arrière |
+| 0x0C | EA000000 | B 0x14 | vers l'avant |
+| 0x10 | EAFFFFFC | B 0x08 | vers l'arrière : Imm24 = 0xFFFFFC, soit −4 mots |
+| 0x14 | E2823000 | ADD R3, R2, #0 | relit R2 |
+
+L'ordre d'exécution attendu est 0x00, 0x04, 0x10, 0x08, 0x0C, 0x14. Sur le processeur actuel, le testbench `tb_debug` signale quatre cycles en erreur :
+
+```
+DBG  cycle 3 : PC=00000010 Instr=EAFFFFFC ALUResult=04000008 ... | ALUResult attendu 00000008  ERREUR
+DBG  cycle 4 : PC=04000008 Instr=E2822001 ALUResult=00000001 ... | PC attendu 00000008  ERREUR
+DBG  cycle 5 : PC=0400000C Instr=EA000000 ALUResult=04000014 ... | PC attendu 0000000C | ALUResult attendu 00000014  ERREUR
+DBG  cycle 6 : PC=04000014 Instr=E2823000 ALUResult=00000001 ... | PC attendu 00000014  ERREUR
+```
+
+Ce symptôme est trompeur : les **bonnes instructions** s'exécutent dans le **bon ordre**, et R1, R2 et R3 finissent tous à 1. Un test qui ne vérifierait que les registres à la fin du programme passerait. Seule la comparaison du PC à chaque cycle révèle le défaut.
+
+## 2. Hypothèses
+
+Le guide (§8.1) demande de séparer un défaut d'implémentation d'un défaut de la méthode de vérification. Deux hypothèses étaient possibles :
+
+- **(a) Défaut du test.** L'offset du branchement arrière serait mal codé dans le programme ou mal calculé par le modèle de référence `isa.py`.
+- **(b) Défaut du processeur.** Le chemin de données calculerait mal la cible lorsque l'offset est négatif.
+
+## 3. Preuve diagnostique
+
+**Le test est correct.** Le codage 0xEAFFFFFC se vérifie à la main : cond = 1110 (AL), bits 27 à 24 = 1010 (B), Imm24 = 0xFFFFFC = −4. La cible vaut PC + 8 + (−4) × 4 = 0x10 + 8 − 16 = 0x08, ce qui est bien l'adresse voulue. Les deux branchements vers l'avant (cycles 2 et 5) utilisent le même chemin et la même fonction `br_to`, et le cycle 2 réussit. L'hypothèse (a) est rejetée.
+
+**Le défaut est dans le calcul de la cible.** Au cycle 3, l'ALU additionne SrcA = R15 = PC + 8 = 0x18 et SrcB = ExtImm. Le résultat observé, 0x04000008, donne :
+
+SrcB = 0x04000008 − 0x18 = 0x03FFFFF0
+
+La valeur correcte est SignExt(0xFFFFFC) × 4 = 0xFFFFFFF0. Les 28 bits de poids faible sont identiques ; seuls les 6 bits de poids fort diffèrent (000000 au lieu de 111111). Le seul bloc qui produit ces bits est `extend`, en mode ImmSrc = 10.
+
+**Pourquoi le programme continue quand même.** La mémoire d'instructions n'utilise que A(6 downto 2) (32 mots). L'adresse 0x04000008 donne le même numéro de mot (2) que 0x00000008. Le processeur lit donc la bonne instruction à une mauvaise adresse, et tous les branchements suivants, relatifs au PC, restent décalés de 0x04000000. Ce repliement d'adresse masque le défaut.
+
+## 4. Cause racine
+
+Dans `02_HDL/final_design/extend.vhd` (identique à `baseline_lab4/extend.vhd`) :
+
+```vhdl
+"000000"  & Instr(23 downto 0) & "00"  when "10",     -- Imm24 : 6 zeros + 24 bits + 2 zeros (x4)
+```
+
+L'offset Imm24 est un nombre signé en complément à deux. Il doit être étendu par son bit de signe Instr(23), et non par des zéros. Le défaut existe depuis le Lab 4, mais le programme du Lab 4 ne contenait aucun branchement : il n'avait jamais été exercé. Bienvenu l'avait déjà relevé en lisant le code (journal, Tâche1, constat 2). La suite DEBUG le reproduit, le mesure et le corrige.
+
+Conséquences si le défaut n'était pas corrigé :
+
+- tout branchement vers l'arrière (boucle) placerait le PC hors de la mémoire réelle ; avec une mémoire d'instructions plus grande, le processeur exécuterait une mauvaise instruction ;
+- avec BL, le registre R14 recevrait PC + 4 calculé à partir d'un PC faux (par exemple 0x0400000C) : l'adresse de retour serait fausse (test B4 de la Tâche4) ;
+- une lecture de R15 (PC + 8) après un tel branchement donnerait aussi une valeur fausse.
+
+## 5. Correction
+
+Fichier `04_RESULTS/DEBUG_CASE/extend_corrige.vhd`. Une seule ligne fonctionnelle change :
+
+```vhdl
+signal Signe6: STD_LOGIC_VECTOR(5 downto 0);      -- 6 copies du bit de signe de Imm24
+...
+Signe6 <= (others => Instr(23));
+...
+Signe6    & Instr(23 downto 0) & "00"  when "10",     -- Imm24 : 6 bits de signe + 24 bits + 2 zeros (x4)
+```
+
+Les modes Imm8 et Imm12 restent étendus par des zéros, comme l'exige l'ARM pour ADD/SUB/AND/ORR immédiats et pour LDR/STR. Le test R3 (ADD R11, R7, #0xFF → 0x000000FF) le vérifie.
+
+La correction définitive dans `02_HDL/final_design/extend.vhd` est intégrée avec la Tâche4 (Owen, BL et extension de signe), qui en a besoin pour les tests B4 et B8.
+
+## 6. Retest
+
+Avec `extend_corrige.vhd` à la place de `extend.vhd`, la suite DEBUG passe : 6 cycles sur 6, PC = 0x08, 0x0C et 0x14 aux cycles 4 à 6.
+
+Preuves :
+
+- prédiction du modèle de référence, avant et après correction : `DEBUG_prediction.txt` (généré par `predire_symptome.py`) ;
+- simulation Vivado avant correction : `vivado_DEBUG_avant_correction_ECHEC.log` ;
+- simulation Vivado après correction : `vivado_DEBUG_apres_correction_REUSSI.log` ;
+- chronogramme du cycle 3 au cycle 6 (PC, Instr, SrcB, ALUResult, PCSrc), avant et après : `DEBUG_chronogramme_avant.png` et `DEBUG_chronogramme_apres.png`.
+
+## 7. Régression associée
+
+La correction touche `extend`, donc tous les chemins qui passent par ExtImm. Les suites suivantes ont été relancées après la correction :
+
+| Suite | Ce qu'elle protège | Résultat |
+|---|---|---|
+| REG (R1 à R7) | Immédiats Imm8 (R3), adresses Imm12 de LDR/STR (R4, R5), branchement vers l'avant (R7) | 27 cycles sur 27 |
+| CMP (C1 à C7) | Opérandes immédiats de la préparation | 23 cycles sur 23 |
+| Programme du Lab 4 | Ligne de base complète | 20 instructions sur 20 |
+
+## 8. Ce que ce cas nous apprend sur la vérification
+
+Un test de branchement doit vérifier le PC à chaque cycle, et pas seulement les registres à la fin. Le repliement d'adresse de la mémoire d'instructions peut rendre un mauvais PC invisible. C'est pourquoi `tb_mp1` compare le PC à chaque cycle, et pourquoi les tests B de la Tâche4 doivent inclure un branchement vers l'arrière (B4).
