@@ -22,7 +22,7 @@ Le programme de la suite DEBUG (`03_TESTBENCH/instructions/DEBUG_listing.txt`) f
 
 | Adresse | Code | Instruction | Rôle |
 |---|---|---|---|
-| 0x00 | E2871001 | ADD R1, R7, #1 | préparation |
+| 0x00 | E2871020 | ADD R1, R7, #0x20 | préparation (voir section 2.1) |
 | 0x04 | EA000001 | B 0x10 | vers l'avant |
 | 0x08 | E2822001 | ADD R2, R2, #1 | cible du branchement arrière |
 | 0x0C | EA000000 | B 0x14 | vers l'avant |
@@ -46,6 +46,16 @@ Le guide (§8.1) demande de séparer un défaut d'implémentation d'un défaut d
 
 - **(a) Défaut du test.** L'offset du branchement arrière serait mal codé dans le programme ou mal calculé par le modèle de référence `isa.py`.
 - **(b) Défaut du processeur.** Le chemin de données calculerait mal la cible lorsque l'offset est négatif.
+
+### 2.1 Premier essai : un défaut de la méthode de vérification
+
+Le premier essai dans Vivado (`vivado_DEBUG_essai1_artefact_reset.log`) a donné **5 cycles en erreur au lieu des 4 prévus**. Le cycle 1 échouait aussi : WriteData = 0x00000001 alors que le modèle attendait 0x00000000. À ce moment-là, la première instruction était `ADD R1, R7, #1` (0xE2871001).
+
+- **Ce n'était pas un défaut du processeur.** Le signal Reset ne remet à 0 que le registre PC (`flopr`). Le banc de registres, lui, n'est pas remis à zéro et continue d'écrire quand RegWrite = 1. Pendant le reset (de 0 à 22 ns), le PC reste à 0 : l'instruction de l'adresse 0 s'exécute donc déjà aux fronts montants de 5 ns et de 15 ns, et R1 vaut 1 avant le premier cycle vérifié (20 ns).
+- **Pourquoi seul ce test était touché.** WriteData est la sortie RD2 du banc de registres. Pour une instruction immédiate, RD2 est lu à l'adresse Instr(3:0). Avec Imm8 = 0x01, ces 4 bits valent 1 : l'instruction relisait le registre R1 qu'elle venait d'écrire. Le modèle `isa.py`, qui part de registres à 0, ne pouvait pas le prévoir. Les suites CMP et REG ne sont pas touchées : leur première instruction ne relit pas son registre destination.
+- **Correction de la méthode.** La première instruction devient `ADD R1, R7, #0x20` : Instr(3:0) = 0, donc WriteData lit R0, qui n'est jamais écrit. `gen_tests.py` vérifie maintenant automatiquement (fonction `verifier_reset`) qu'aucune suite ne commence par une instruction qui relit son propre registre destination. Les suites CMP et REG régénérées restent identiques octet par octet.
+
+Ce premier essai montre concrètement la distinction demandée par le guide : un échec de test ne prouve pas un défaut du processeur. Ici, l'analyse a placé un des cinq échecs du côté de la méthode et les quatre autres du côté du processeur.
 
 ## 3. Preuve diagnostique
 
@@ -98,6 +108,7 @@ Avec `extend_corrige.vhd` à la place de `extend.vhd`, la suite DEBUG passe : 6 
 Preuves :
 
 - prédiction du modèle de référence, avant et après correction : `DEBUG_prediction.txt` (généré par `predire_symptome.py`) ;
+- premier essai, avec l'artefact du reset au cycle 1 : `vivado_DEBUG_essai1_artefact_reset.log` ;
 - simulation Vivado avant correction : `vivado_DEBUG_avant_correction_ECHEC.log` ;
 - simulation Vivado après correction : `vivado_DEBUG_apres_correction_REUSSI.log` ;
 - chronogramme du cycle 3 au cycle 6 (PC, Instr, SrcB, ALUResult, PCSrc), avant et après : `DEBUG_chronogramme_avant.png` et `DEBUG_chronogramme_apres.png`.

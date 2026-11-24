@@ -1,20 +1,20 @@
 Cas de diagnostic - prediction de la console de tb_debug (modele de reference isa.py)
 
 ===== AVANT correction : extend remplit Imm24 avec des zeros (final_design actuel) =====
---   cycle 1 : PC=00000000 Instr=E2871001 ALUResult=00000001 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
-DBG  cycle 2 : PC=00000004 Instr=EA000001 ALUResult=00000010 WriteData=00000001 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1  OK
+--   cycle 1 : PC=00000000 Instr=E2871020 ALUResult=00000020 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+DBG  cycle 2 : PC=00000004 Instr=EA000001 ALUResult=00000010 WriteData=00000020 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1  OK
 DBG  cycle 3 : PC=00000010 Instr=EAFFFFFC ALUResult=04000008 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1 | ALUResult attendu 00000008  ERREUR
-DBG  cycle 4 : PC=04000008 Instr=E2822001 ALUResult=00000001 WriteData=00000001 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0 | PC attendu 00000008  ERREUR
+DBG  cycle 4 : PC=04000008 Instr=E2822001 ALUResult=00000001 WriteData=00000020 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0 | PC attendu 00000008  ERREUR
 DBG  cycle 5 : PC=0400000C Instr=EA000000 ALUResult=04000014 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1 | PC attendu 0000000C | ALUResult attendu 00000014  ERREUR
 DBG  cycle 6 : PC=04000014 Instr=E2823000 ALUResult=00000001 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0 | PC attendu 00000014  ERREUR
-=> 4 cycle(s) en erreur ; registres a la fin : R1=1 R2=1 R3=1
+=> 4 cycle(s) en erreur ; registres a la fin : R1=20 R2=1 R3=1
 
 ===== APRES correction : extend_corrige.vhd (extension de signe) =====
---   cycle 1 : PC=00000000 Instr=E2871001 ALUResult=00000001 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
-DBG  cycle 2 : PC=00000004 Instr=EA000001 ALUResult=00000010 WriteData=00000001 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1  OK
+--   cycle 1 : PC=00000000 Instr=E2871020 ALUResult=00000020 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+DBG  cycle 2 : PC=00000004 Instr=EA000001 ALUResult=00000010 WriteData=00000020 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1  OK
 DBG  cycle 3 : PC=00000010 Instr=EAFFFFFC ALUResult=00000008 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1  OK
-DBG  cycle 4 : PC=00000008 Instr=E2822001 ALUResult=00000001 WriteData=00000001 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+DBG  cycle 4 : PC=00000008 Instr=E2822001 ALUResult=00000001 WriteData=00000020 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
 DBG  cycle 5 : PC=0000000C Instr=EA000000 ALUResult=00000014 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1  OK
 DBG  cycle 6 : PC=00000014 Instr=E2823000 ALUResult=00000001 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
-=> 0 cycle(s) en erreur ; registres a la fin : R1=1 R2=1 R3=1
+=> 0 cycle(s) en erreur ; registres a la fin : R1=20 R2=1 R3=1
 

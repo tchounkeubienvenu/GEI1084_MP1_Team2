@@ -56,6 +56,8 @@ Le dossier complet est `04_RESULTS/DEBUG_CASE/DEBUG_CASE.md`. Voici la chaîne d
 
 **Hypothèses.** (a) Le test est faux : l'offset serait mal codé. (b) Le processeur calcule mal la cible d'un branchement dont l'offset est négatif.
 
+Le premier essai a d'ailleurs montré qu'un échec ne désigne pas forcément le processeur. Il y avait 5 cycles en erreur au lieu de 4. Le cycle 1 en trop venait du test lui-même : pendant le reset, seul le PC est remis à 0, et l'instruction de l'adresse 0 écrit déjà son registre aux fronts de 5 et 15 ns. Comme cette instruction relisait ce même registre (champ Instr(3:0) = 1), WriteData valait 1 au lieu de 0. Nous avons changé la première instruction et ajouté à `gen_tests.py` un contrôle qui interdit ce cas dans toutes les suites.
+
 **Preuve.** Le codage 0xEAFFFFFC se vérifie à la main : Imm24 = −4 et la cible vaut 0x10 + 8 − 16 = 0x08. Les branchements vers l'avant du même programme réussissent. L'hypothèse (a) est donc rejetée. Au cycle du branchement, ALUResult = 0x04000008 = 0x18 + 0x03FFFFF0. L'ALU a donc reçu SrcB = 0x03FFFFF0 au lieu de 0xFFFFFFF0 : seuls les 6 bits de poids fort sont faux, et seul le bloc `extend` les produit.
 
 **Cause.** En mode ImmSrc = 10, `extend.vhd` place six zéros devant Imm24 au lieu de recopier le bit de signe Instr(23). Le défaut existe depuis le Lab 4, mais le programme du Lab 4 ne contenait aucun branchement. Le repliement d'adresse le masque : la mémoire d'instructions n'utilise que les bits 6 à 2 du PC, si bien que 0x04000008 désigne le même mot que 0x00000008.
@@ -84,5 +86,6 @@ Le détail de chaque test (état initial, séquence, attendu, observé, statut, 
 ## 7.8 Limites de la vérification
 
 - Le modèle de référence a été écrit par l'équipe. Il a été validé sur les 20 instructions du Lab 4, mais une erreur commune au modèle et au HDL ne serait pas détectée. Les valeurs critiques (C4, C5, R3, DBG) ont donc aussi été vérifiées à la main.
+- Le modèle part de registres à 0, alors que le processeur exécute déjà l'instruction de l'adresse 0 pendant le reset (seul le PC est remis à 0). Le contrôle `verifier_reset` de `gen_tests.py` évite ce piège, découvert sur la suite DEBUG (section 7.6).
 - La mémoire de données n'est pas observée directement. Ses écritures sont vérifiées par relecture (R4, R6) et par les signaux MemWrite, ALUResult et WriteData.
 - Les suites ne couvrent que le sous-ensemble du mini-projet : pas d'ASR, de ROR ni de décalage par registre (hors portée, guide §1.4).

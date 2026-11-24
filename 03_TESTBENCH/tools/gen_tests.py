@@ -101,7 +101,8 @@ def suite_debug():
     le test echoue sur le PC (voir 04_RESULTS/DEBUG_CASE/)."""
     P = []
     a = lambda w, txt, i="--": P.append((w, txt, i))
-    a(dp("ADD", R1, R7, ("#", 1)), "ADD   R1, R7, #1")
+    # Imm8 = 0x20 : le champ Instr(3:0) vaut 0 et WriteData lit R0, jamais ecrit (voir verifier_reset)
+    a(dp("ADD", R1, R7, ("#", 0x20)), "ADD   R1, R7, #0x20")
     a(isa.br_to(0x04, 0x10), "B     0x10          ; vers l'avant", "DBG")
     a(dp("ADD", R2, R2, ("#", 1)), "ADD   R2, R2, #1    ; cible du branchement arriere", "DBG")
     a(isa.br_to(0x0C, 0x14), "B     0x14          ; vers l'avant", "DBG")
@@ -127,9 +128,25 @@ def toutes_les_etapes():
                     yield dict(cmp=cmp, shift=shift, bl=bl, sext=sext)
 
 
+def verifier_reset(P, name):
+    """Pendant le reset (0 a 22 ns), seul le PC est remis a 0 : l'instruction de l'adresse 0
+    s'execute deja aux fronts de 5 ns et 15 ns et peut ecrire son registre destination avant
+    le premier cycle verifie (20 ns). Si elle relit ce registre (Rn, ou le champ Instr(3:0)
+    qui alimente WriteData), le cycle 1 observe ne correspond plus au modele, qui part de
+    registres a 0. Defaut de methode decouvert sur la suite DEBUG (Tache5) : on l'interdit."""
+    w = P[0][0]
+    op = (w >> 26) & 3
+    ecrit = op == 0 or (op == 1 and (w >> 20) & 1)          # traitement de donnees ou LDR
+    if ecrit:
+        rd, rn, rm = (w >> 12) & 15, (w >> 16) & 15, w & 15
+        assert rd not in (rn, rm), (f"suite {name} : l'instruction 0 ecrit R{rd} et le relit ; "
+                                    "elle s'execute deja pendant le reset (voir verifier_reset)")
+
+
 def generate(out, name, stage):
     func, _, n_cycles = SUITES[name]
     P = func()
+    verifier_reset(P, name)
     prog = [w for w, _, _ in P]
     n = len(P) if n_cycles is None else n_cycles
     tr, R, F = isa.run(prog, n, **stage)
