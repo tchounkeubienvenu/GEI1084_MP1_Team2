@@ -108,7 +108,7 @@ Une difficulté pratique est apparue pendant le retest : après l'ajout de `exte
 Preuves :
 
 - prédiction du modèle de référence, avant et après correction : `DEBUG_prediction.txt` (généré par `predire_symptome.py`) ;
-- premier essai, avec l'artefact du reset au cycle 1 : `vivado_DEBUG_essai1_artefact_reset.log` ;
+- premier essai, avec l'artefact du reset au cycle 1 : `vivado_DEBUG_essai1_artefact_reset.log`. Il se rejoue avec le testbench `tb_debug_essai1` et les fichiers de `essai1/` (ancienne première instruction 0xE2871001) ;
 - simulation Vivado avant correction : `vivado_DEBUG_avant_correction_ECHEC.log` ;
 - simulation Vivado après correction : `vivado_DEBUG_apres_correction_REUSSI.log` ;
 - chronogramme du cycle 3 au cycle 6 (PC, Instr, SrcB, ALUResult, PCSrc), avant et après : `DEBUG_chronogramme_avant.png` et `DEBUG_chronogramme_apres.png`.
