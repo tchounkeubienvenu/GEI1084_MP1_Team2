@@ -23,11 +23,11 @@ Dans le processeur réalisé à la Tâche 2, après l'ajout de CMP, le signal RD
 
 Par exemple, l'instruction `ADD R4, R7, R2, LSL #1` était exécutée comme une simple instruction `ADD R4, R7, R2`. Le résultat obtenu était donc 3 au lieu de 6.
 
-Nous avons lancé la suite de tests SHIFT dans Vivado avec cette ancienne version du processeur : elle échoue sur 27 cycles sur 32, exactement comme le prévoyait le modèle de référence.
+Nous avons lancé la suite de tests SHIFT dans Vivado 2022.2 avec cette ancienne version du processeur : elle échoue sur 27 cycles sur 32, exactement comme le prévoyait le modèle de référence.
 
 Les erreurs commencent dès la construction de la constante 0x12345678, puisque cette opération utilise elle-même le décalage LSL #8.
 
-Cette simulation montre donc le comportement du processeur avant la modification, comme nous l'avions fait pour CMP (preuve : `04_RESULTS/SHIFT/simulation_SHIFT_sur_CMP_ECHEC.log`).
+Cette simulation permet donc de montrer le comportement du processeur avant la modification, comme nous l'avons fait précédemment pour CMP (preuve : `04_RESULTS/SHIFT/simulation_SHIFT_sur_CMP_ECHEC.log`).
 
 ## 4.3 Réponses aux questions du guide (§7.3)
 
@@ -73,10 +73,10 @@ Il s'agit de cinq bits, ce qui permet d'avoir une quantité de décalage compris
 
 **6. Quel champ permet de distinguer LSL de LSR ?**
 
-Le type de décalage est déterminé par les bits Instr(6:5) :
+Le type de décalage est déterminé par les bits Instr(6:5).
 
-- 00 correspond à LSL ;
-- 01 correspond à LSR.
+- `00` correspond à LSL.
+- `01` correspond à LSR.
 
 **7. Que doit produire LSL #0 ?**
 
@@ -94,7 +94,7 @@ Cette conversion est importante parce qu'avec le type `unsigned`, des zéros ent
 
 Le test S5 permet de vérifier ce fonctionnement avec deux exemples :
 
-- 0x80000000 LSR #1 doit donner 0x40000000 et non 0xC0000000 ;
+- 0x80000000 LSR #1 doit donner 0x40000000 et non 0xC0000000.
 - 0xFFFFFFFF LSR #4 doit donner 0x0FFFFFFF et non 0xFFFFFFFF.
 
 **9. Pourquoi le décaleur ne doit-il pas produire de carry ?**
@@ -115,10 +115,10 @@ Après l'ajout du décaleur, nous devons vérifier toutes les fonctions qui util
 
 Les tests à refaire sont les suivants :
 
-- les instructions registre sans décalage (S9) ;
-- les instructions immédiates (S10) ;
-- les instructions LDR et STR, puisque STR doit toujours stocker la valeur originale de RD2 (S10) ;
-- le programme complet du Lab 4.
+- Les instructions registre sans décalage (S9).
+- Les instructions immédiates (S10).
+- Les instructions LDR et STR, puisque STR doit toujours stocker la valeur originale de RD2 (S10).
+- Le programme complet du Lab 4.
 
 Nous devons également relancer les tests CMP, car cette instruction utilise le même chemin registre.
 
@@ -130,13 +130,13 @@ Nous devons également relancer les tests CMP, car cette instruction utilise le 
 | datapath.vhd | Nouveau signal ShiftedRD2 ; l'entrée d0 du mux ALUSrc reçoit ShiftedRD2 au lieu de RD2 | Insérer le décaleur sur le seul chemin registre |
 | Autres modules | Aucun changement (décodeurs, condlogic, PC logic, ALU, banc de registres, Extend, mémoires, top_lab4) | Le décaleur est commandé directement par les champs de l'instruction |
 
-Le signal WriteData, utilisé pour transmettre la donnée à stocker avec STR, reste connecté à RD2 avant le décaleur.
+Le signal `WriteData`, utilisé pour transmettre la donnée à stocker avec STR, reste connecté à RD2 avant le décaleur.
 
 Cela signifie que STR utilise toujours la valeur originale du registre Rd pour effectuer le stockage, même si les bits 11:4 ressemblent à un champ de décalage.
 
 ## 4.5 Extraits HDL
 
-Décaleur (`shifter.vhd`) :
+**Décaleur (shifter.vhd) :**
 
 ```vhdl
 if RegSh = '0' and Sh = "00" then
@@ -148,7 +148,7 @@ else
 end if;
 ```
 
-Insertion dans le datapath (`datapath.vhd`) :
+**Insertion dans le datapath (datapath.vhd) :**
 
 ```vhdl
 dec:     shifter port map(WriteData_i, Instr(6 downto 5), Instr(11 downto 7), Instr(4), ShiftedRD2);
@@ -169,23 +169,23 @@ Comme nous disposons seulement d'un immédiat de 8 bits, nous devons construire 
 
 La constante 0x80000000 est construite en utilisant le décalage `R9 LSL #31`.
 
-Nous avons également ajouté le test C5, qui était prévu dans la suite CMP. Ce test a été déplacé ici parce que la construction de la constante 0x80000000 nécessite l'utilisation du décalage.
+Nous avons également ajouté le test C5, qui était prévu dans la suite CMP. Il a été déplacé ici parce que la construction de la constante 0x80000000 nécessite l'utilisation du décalage.
 
 ## 4.7 Validation
 
 | Test | Instruction(s) | Attendu | Observé | Statut |
 |---|---|---|---|---|
 | S1 | ADD R3, R7, R1, LSL #0 | 0x12345678, identique à R1 | Conforme | PASS |
-| S2 | ADD R4, R7, R2, LSL #1 (R2 = 3) | 0x00000006 | Conforme | PASS |
-| S3 | ADD R5, R7, R2, LSL #4 ; ADD R10, R7, R9, LSL #31 | 0x00000030 ; 0x80000000 (shamt = 31) | Conforme | PASS |
-| S4 | ADD R8, R7, R6, LSR #1 (R6 = 0x20) | 0x00000010 | Conforme | PASS |
-| S5 | R10 LSR #1 ; R12 LSR #4 (R12 = 0xFFFFFFFF) | 0x40000000 ; 0x0FFFFFFF | Conforme | PASS |
-| S6 | ADDS R13, R7, R10, LSL #1 ; R9 LSR #1 | 0 aux deux cycles ; NZCV = 0100 après ADDS | Conforme | PASS |
-| S7 | AND R13, R1, R12, LSL #8 (R12 = 0xFF) | 0x00005600 (sans décalage : 0x78) | Conforme | PASS |
-| S8 | ORR R13, R12, R12, LSL #8 | 0x0000FFFF (sans décalage : 0xFF) | Conforme | PASS |
-| S9 | ADD R13, R1, R2 ; SUB R13, R1, R2 | 0x1234567B ; 0x12345675 | Conforme | PASS |
-| S10 | ADD R13, R7, #0x81 ; STR R1, [R7, #0x80] ; LDR R14, [R7, #0x80] | 0x81 ; adresse 0x80, WriteData = 0x12345678, MemWrite = 1 ; R14 relu = 0x12345678 | Conforme | PASS |
-| C5 | CMP R10, R9 ; ADDVS ; ADDMI | 0x7FFFFFFF ; NZCV = 0011 ; ADDVS exécutée, ADDMI ignorée | Conforme | PASS |
+| S2 | ADD R4, R7, R2, LSL #1 (R2 = 3) | 0x00000006 | Conforme| PASS|
+| S3 | ADD R5, R7, R2, LSL #4 ; ADD R10, R7, R9, LSL #31 | 0x00000030 ; 0x80000000 (shamt = 31) |Conforme | PASS|
+| S4 | ADD R8, R7, R6, LSR #1 (R6 = 0x20) | 0x00000010 | Conforme| PASS|
+| S5 | R10 LSR #1 ; R12 LSR #4 (R12 = 0xFFFFFFFF) | 0x40000000 ; 0x0FFFFFFF | Conforme| PASS|
+| S6 | ADDS R13, R7, R10, LSL #1 ; R9 LSR #1 | 0 aux deux cycles ; NZCV = 0100 après ADDS |Conforme | PASS|
+| S7 | AND R13, R1, R12, LSL #8 (R12 = 0xFF) | 0x00005600 (sans décalage : 0x78) |Conforme |PASS |
+| S8 | ORR R13, R12, R12, LSL #8 | 0x0000FFFF (sans décalage : 0xFF) | Conforme| PASS|
+| S9 | ADD R13, R1, R2 ; SUB R13, R1, R2 | 0x1234567B ; 0x12345675 | Conforme| PASS|
+| S10 | ADD R13, R7, #0x81 ; STR R1, [R7, #0x80] ; LDR R14, [R7, #0x80] | 0x81 ; adresse 0x80, WriteData = 0x12345678, MemWrite = 1 ; R14 relu = 0x12345678 | Conforme| PASS|
+| C5 | CMP R10, R9 ; ADDVS ; ADDMI | 0x7FFFFFFF ; NZCV = 0011 ; ADDVS exécutée, ADDMI ignorée | Conforme|PASS |
 
 Le test C5 mérite une petite explication.
 
@@ -197,7 +197,9 @@ Le processeur positionne donc V = 1.
 
 Dans cette situation, l'instruction ADDVS est exécutée, tandis que ADDMI est ignorée. Cela permet de vérifier que le débordement ne doit pas être déterminé uniquement à partir du bit de signe.
 
-Les différents tests ont été choisis pour vérifier précisément le fonctionnement du décaleur. D'après le modèle de référence, si le décaleur recopiait le bit de signe pendant un LSR (erreur de type ASR), les deux cycles du test S5 échoueraient.
+Les différents tests ont été choisis pour vérifier précisément le fonctionnement du décaleur.
+
+D'après le modèle de référence, si le décaleur recopie le bit de signe pendant un LSR, ce qui correspond à une erreur de type ASR, les deux cycles du test S5 échouent.
 
 Résultats obtenus dans Vivado 2022.2 :
 
@@ -206,18 +208,19 @@ Résultats obtenus dans Vivado 2022.2 :
 | Suite SHIFT sur l'ancien processeur (sans décaleur) | 32 cycles, 27 en erreur (attendu) |
 | Suite SHIFT sur le nouveau processeur | 32 cycles, 0 erreur : validation réussie |
 | Suite CMP sur le nouveau processeur (régression) | 23 cycles, 0 erreur : validation réussie |
+| Suite REG sur le nouveau processeur (régression, Blandine) | 27 cycles, 0 erreur : validation réussie |
 
-Le programme du Lab 4 n'a pas été relancé séparément : les chemins qu'il utilise (registre sans décalage, immédiat, LDR, STR) sont couverts par S9, S10 et la suite CMP.
+Le programme du Lab 4 n'a pas été relancé séparément : les chemins qu'il utilise (registre sans décalage, immédiat, LDR, STR, branchement) sont couverts par S9, S10, la suite CMP et la suite REG de Blandine (27 sur 27).
 
 Les fichiers utilisés comme preuves sont disponibles dans les répertoires suivants :
 
-- `04_RESULTS/SHIFT/` : journaux de simulation (`simulation_SHIFT_sur_CMP_ECHEC.log`, `vivado_SHIFT_final_REUSSI.log`, `vivado_CMP_regression_apres_SHIFT.log`), captures et fichier `diff_CMP_vers_SHIFT.txt` ;
-- `03_TESTBENCH/instructions/SHIFT_listing.txt` : liste des instructions utilisées pour les tests ;
+- `04_RESULTS/SHIFT/` : journaux de simulation (`simulation_SHIFT_sur_CMP_ECHEC.log`, `vivado_SHIFT_final_REUSSI.log`, `vivado_CMP_regression_apres_SHIFT.log`, `vivado_REG_regression_apres_SHIFT.log`), captures (`SHIFT_chronogramme.png`, `S5_LSR_MSB1.png`) et fichier `diff_CMP_vers_SHIFT.txt`.
+- `03_TESTBENCH/instructions/SHIFT_listing.txt` : liste des instructions utilisées pour les tests.
 - `03_TESTBENCH/expected_results/SHIFT_attendu.txt` : résultats attendus.
 
 ## 4.8 Limites connues
 
-Dans le fonctionnement ARM, l'instruction LSR #0 correspond en réalité à un décalage de 32 positions. Le résultat devrait donc être égal à zéro.
+Dans le fonctionnement ARM, l'instruction `LSR #0` correspond en réalité à un décalage de 32 positions. Le résultat devrait donc être égal à zéro.
 
 Dans notre décaleur, ce cas est traité comme un décalage nul, c'est-à-dire que la valeur reste inchangée.
 

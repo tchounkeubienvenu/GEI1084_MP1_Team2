@@ -1,10 +1,12 @@
---- main/02_HDL/final_design/datapath.vhd	2026-11-23 15:08:24.000000000 -0500
-+++ nouveau/02_HDL/final_design/datapath.vhd	2026-11-24 03:27:44.284124152 -0500
-@@ -55,6 +55,13 @@
+diff --git a/02_HDL/final_design/datapath.vhd b/02_HDL/final_design/datapath.vhd
+index 0cc322c..3d8026a 100644
+--- a/02_HDL/final_design/datapath.vhd
++++ b/02_HDL/final_design/datapath.vhd
+@@ -55,6 +55,13 @@ architecture struct of datapath is
           A, WD:         in  STD_LOGIC_VECTOR(31 downto 0);
           RD:            out STD_LOGIC_VECTOR(31 downto 0));
    end component;
-+  component shifter                                       -- MP1 (Tâche 3) : décaleur LSL / LSR
++  component shifter                                       -- Tache 3 : decaleur LSL / LSR
 +    port(A:     in  STD_LOGIC_VECTOR(31 downto 0);
 +         Sh:    in  STD_LOGIC_VECTOR(1 downto 0);
 +         Shamt: in  STD_LOGIC_VECTOR(4 downto 0);
@@ -14,55 +16,79 @@
    component alu32_flags
      port(A, B:       in  STD_LOGIC_VECTOR(31 downto 0);
           ALUControl: in  STD_LOGIC_VECTOR(1 downto 0);
-@@ -67,6 +74,7 @@
+@@ -67,6 +74,7 @@ architecture struct of datapath is
    signal RA1, RA2:                                STD_LOGIC_VECTOR(3 downto 0);
    signal SrcA_i, SrcB_i, WriteData_i, ExtImm:     STD_LOGIC_VECTOR(31 downto 0);
    signal ALUResult_i, ReadData, Result_i:         STD_LOGIC_VECTOR(31 downto 0);
-+  signal ShiftedRD2:                              STD_LOGIC_VECTOR(31 downto 0);
++  signal ShiftedRD2:                              STD_LOGIC_VECTOR(31 downto 0);   -- Tache 3 : Rm apres le decalage
  begin
    -- 1) chemin du PC (Lab 4)
    pcmux:  mux2 generic map(32) port map(PCPlus4, Result_i, PCSrc, PCNext);   -- (d0, d1, s, y)
-@@ -84,7 +92,10 @@
+@@ -84,7 +92,12 @@ begin
  
-   -- 4) extension de l'immédiat et choix du 2e opérande
+   -- 4) extension de l'immediat et choix du 2e operande
    ext:     extend port map(Instr(23 downto 0), ImmSrc, ExtImm);
 -  srcbmux: mux2 generic map(32) port map(WriteData_i, ExtImm, ALUSrc, SrcB_i);
-+  -- MP1 (Tâche 3) : je fais passer RD2 par le décaleur avant le mux ALUSrc (ExtImm et WriteData inchangés).
++  -- Tache 3 : RD2 passe dans le decaleur avant le mux ALUSrc.
++  --   L'immediat (ExtImm) ne passe pas par le decaleur.
++  --   WriteData (la donnee de STR) reste RD2 sans decalage.
 +  dec:     shifter port map(WriteData_i, Instr(6 downto 5), Instr(11 downto 7), Instr(4), ShiftedRD2);
 +                            -- (A, Sh, Shamt, RegSh, Y)
 +  srcbmux: mux2 generic map(32) port map(ShiftedRD2, ExtImm, ALUSrc, SrcB_i);
  
    -- 5) ALU du Laboratoire 1
    alu: alu32_flags port map(SrcA_i, SrcB_i, ALUControl, ALUResult_i, ALUFlags);
---- /dev/null	2026-11-23 15:38:27.591532117 -0500
-+++ nouveau/02_HDL/final_design/shifter.vhd	2026-11-24 03:25:57.777433753 -0500
-@@ -0,0 +1,27 @@
-+-- GEI1084 - Mini-projet 1 - Tâche 3 : décaleur combinatoire LSL / LSR (RD2 -> shifter -> mux ALUSrc)
-+-- Décalage immédiat (Instr(4) = 0), shamt de 0 à 31 ; les autres cas laissent passer l'opérande sans modification.
-+library IEEE; use IEEE.STD_LOGIC_1164.all; use IEEE.NUMERIC_STD.all;
+diff --git a/02_HDL/final_design/shifter.vhd b/02_HDL/final_design/shifter.vhd
+new file mode 100644
+index 0000000..9143297
+--- /dev/null
++++ b/02_HDL/final_design/shifter.vhd
+@@ -0,0 +1,47 @@
++library IEEE;
++use IEEE.STD_LOGIC_1164.all;
++use IEEE.NUMERIC_STD.all;
 +
 +entity shifter is
-+  port(A:     in  STD_LOGIC_VECTOR(31 downto 0);
-+       Sh:    in  STD_LOGIC_VECTOR(1 downto 0);
-+       Shamt: in  STD_LOGIC_VECTOR(4 downto 0);
-+       RegSh: in  STD_LOGIC;
-+       Y:     out STD_LOGIC_VECTOR(31 downto 0));
++  port(
++    A:     in  STD_LOGIC_VECTOR(31 downto 0); -- Opérande à décaler (RD2 = Rm)
++    Sh:    in  STD_LOGIC_VECTOR(1 downto 0);  -- Type de décalage : 00 = LSL, 01 = LSR
++    Shamt: in  STD_LOGIC_VECTOR(4 downto 0);  -- Quantité de décalage : 0 à 31
++    RegSh: in  STD_LOGIC;                     -- Instr(4) : 1 = décalage par registre
++    Y:     out STD_LOGIC_VECTOR(31 downto 0)  -- Résultat du décalage vers le mux ALUSrc
++  );
 +end;
 +
 +architecture behave of shifter is
 +begin
++
 +  process(A, Sh, Shamt, RegSh)
 +    variable n: natural range 0 to 31;
 +  begin
-+    -- avant le reset, je force un décalage nul si Shamt est inconnu ('U'/'X')
-+    if is_X(Shamt) then n := 0; else n := to_integer(unsigned(Shamt)); end if;
 +
++    -- Au début de la simulation, Instr peut contenir des valeurs inconnues.
++    -- Dans ce cas, on utilise une quantité de décalage égale à zéro.
++    if is_X(Shamt) then
++      n := 0;
++    else
++      n := to_integer(unsigned(Shamt));
++    end if;
++
++    -- Décalage logique vers la gauche (LSL)
 +    if RegSh = '0' and Sh = "00" then
 +      Y <= std_logic_vector(shift_left(unsigned(A), n));
++
++    -- Décalage logique vers la droite (LSR)
 +    elsif RegSh = '0' and Sh = "01" then
 +      Y <= std_logic_vector(shift_right(unsigned(A), n));
++
++    -- Les autres types de décalage ne sont pas pris en charge.
++    -- On conserve donc la valeur originale de l'opérande.
 +    else
 +      Y <= A;
++
 +    end if;
++
 +  end process;
++
 +end;
+\ No newline at end of file
