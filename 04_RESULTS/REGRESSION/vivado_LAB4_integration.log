@@ -1,0 +1,26 @@
+Time resolution is 1 ps
+Instr 1 : PC=00000000 Instr=E0400000 | ALUResult=00000000 attendu 00000000 | WriteData=00000000 attendu 00000000 | NZCV=0000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 2 : PC=00000004 Instr=E2802005 | ALUResult=00000005 attendu 00000005 | WriteData=00000000 attendu 00000000 | NZCV=0000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 3 : PC=00000008 Instr=E280300C | ALUResult=0000000C attendu 0000000C | WriteData=00000000 attendu 00000000 | NZCV=0000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 4 : PC=0000000C Instr=E2437009 | ALUResult=00000003 attendu 00000003 | WriteData=00000000 attendu 00000000 | NZCV=0000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 5 : PC=00000010 Instr=E1874002 | ALUResult=00000007 attendu 00000007 | WriteData=00000005 attendu 00000005 | NZCV=0000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 6 : PC=00000014 Instr=E0035004 | ALUResult=00000004 attendu 00000004 | WriteData=00000007 attendu 00000007 | NZCV=0000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 7 : PC=00000018 Instr=E0855004 | ALUResult=0000000B attendu 0000000B | WriteData=00000007 attendu 00000007 | NZCV=0000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 8 : PC=0000001C Instr=E0558007 | ALUResult=00000008 attendu 00000008 | WriteData=00000003 attendu 00000003 | NZCV=0000 CondEx=1 FlagWrite=11 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 9 : PC=00000020 Instr=E0538004 | ALUResult=00000005 attendu 00000005 | WriteData=00000007 attendu 00000007 | NZCV=0010 CondEx=1 FlagWrite=11 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 10 : PC=00000024 Instr=E2805000 | ALUResult=00000000 attendu 00000000 | WriteData=00000000 attendu 00000000 | NZCV=0010 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 11 : PC=00000028 Instr=E0578002 | ALUResult=FFFFFFFE attendu FFFFFFFE | WriteData=00000005 attendu 00000005 | NZCV=0010 CondEx=1 FlagWrite=11 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 12 : PC=0000002C Instr=B2857001 | ALUResult=00000001 attendu 00000001 | WriteData=00000000 attendu 00000000 | NZCV=1000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+   -> Instruction conditionnelle : Cond=1011 (LT), N=1 Z=0 C=0 V=0 -> CondEx=1 : instruction executee, ecritures autorisees
+Instr 13 : PC=00000030 Instr=E0477002 | ALUResult=FFFFFFFC attendu FFFFFFFC | WriteData=00000005 attendu 00000005 | NZCV=1000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 14 : PC=00000034 Instr=E5837054 | ALUResult=00000060 attendu 00000060 | WriteData=FFFFFFFC attendu FFFFFFFC | NZCV=1000 CondEx=1 FlagWrite=00 RegWrite=0 MemWrite=1 PCSrc=0  OK
+Instr 15 : PC=00000038 Instr=E5902060 | ALUResult=00000060 attendu 00000060 | WriteData=00000000 attendu 00000000 | NZCV=1000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 16 : PC=0000003C Instr=E0885000 | ALUResult=FFFFFFFE attendu FFFFFFFE | WriteData=00000000 attendu 00000000 | NZCV=1000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 17 : PC=00000040 Instr=E280200E | ALUResult=0000000E attendu 0000000E | WriteData=00000000 attendu 00000000 | NZCV=1000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 18 : PC=00000044 Instr=E280200D | ALUResult=0000000D attendu 0000000D | WriteData=00000000 attendu 00000000 | NZCV=1000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 19 : PC=00000048 Instr=E280200A | ALUResult=0000000A attendu 0000000A | WriteData=00000000 attendu 00000000 | NZCV=1000 CondEx=1 FlagWrite=00 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Instr 20 : PC=0000004C Instr=E5802064 | ALUResult=00000064 attendu 00000064 | WriteData=0000000A attendu 0000000A | NZCV=1000 CondEx=1 FlagWrite=00 RegWrite=0 MemWrite=1 PCSrc=0  OK
+Note: 20 instructions verifiees, 0 erreur(s)
+Time: 220 ns  Iteration: 0  Process: /tb_top_lab4/verif  File: C:/GEI1084/GEI1084_MP1_Team2/03_TESTBENCH/testbench/tb_top_lab4.vhd
+Note: VALIDATION REUSSIE
+Time: 220 ns  Iteration: 0  Process: /tb_top_lab4/verif  File: C:/GEI1084/GEI1084_MP1_Team2/03_TESTBENCH/testbench/tb_top_lab4.vhd

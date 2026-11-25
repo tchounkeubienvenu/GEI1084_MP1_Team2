@@ -1,0 +1,6 @@
+tb_bl : REUSSIE
+tb_shift : REUSSIE
+tb_cmp : REUSSIE
+tb_reg : REUSSIE
+tb_debug : REUSSIE
+tb_top_lab4 : REUSSIE
