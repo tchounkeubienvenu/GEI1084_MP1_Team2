@@ -11,6 +11,7 @@ entity datapath is
        ImmSrc:      in  STD_LOGIC_VECTOR(1 downto 0);    -- mode de Extend
        RegWrite:    in  STD_LOGIC;                       -- 1 : ecrire dans le Register File
        RegSrc:      in  STD_LOGIC_VECTOR(1 downto 0);    -- (0) : RA1 = 15 ; (1) : RA2 = Rd
+       Link:        in  STD_LOGIC;
        PC:          out STD_LOGIC_VECTOR(31 downto 0);   -- adresse de l'instruction courante
        ALUFlags:    out STD_LOGIC_VECTOR(3 downto 0);    -- N Z C V de l'ALU (vers condlogic)
        -- sorties d'observation
@@ -75,6 +76,8 @@ architecture struct of datapath is
   signal SrcA_i, SrcB_i, WriteData_i, ExtImm:     STD_LOGIC_VECTOR(31 downto 0);
   signal ALUResult_i, ReadData, Result_i:         STD_LOGIC_VECTOR(31 downto 0);
   signal ShiftedRD2:                              STD_LOGIC_VECTOR(31 downto 0);   -- Tache 3 : Rm apres le decalage
+  signal Regdestination: STD_LOGIC_VECTOR(3 downto 0);
+  signal Donneeaecrire: STD_LOGIC_VECTOR(31 downto 0);
 begin
   -- 1) chemin du PC (Lab 4)
   pcmux:  mux2 generic map(32) port map(PCPlus4, Result_i, PCSrc, PCNext);   -- (d0, d1, s, y)
@@ -87,7 +90,10 @@ begin
   ra2mux: mux2 generic map(4) port map(Instr(3 downto 0), Instr(15 downto 12), RegSrc(1), RA2);
 
   -- 3) Register File : A3 = Instr(15:12), WD3 = Result, R15 = PCPlus8
-  rf: regfile port map(CLK, RegWrite, RA1, RA2, Instr(15 downto 12), Result_i, PCPlus8_i,
+  --  PC+4 dans R14 au lieu de Result dans Rd
+  muxregistre: mux2 generic map(4) port map(Instr(15 downto 12), "1110", Link, Regdestination);
+  muxdonnee: mux2 generic map(32) port map(Result_i, PCPlus4, Link, Donneeaecrire);
+  rf: regfile port map(CLK, RegWrite, RA1, RA2, Regdestination, Donneeaecrire, PCPlus8_i,
                        SrcA_i, WriteData_i);   -- (CLK, RegWrite, RA1, RA2, A3, WD3, R15, RD1, RD2)
 
   -- 4) extension de l'immediat et choix du 2e operande
