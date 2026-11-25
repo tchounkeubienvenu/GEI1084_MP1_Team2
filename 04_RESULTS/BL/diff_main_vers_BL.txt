@@ -1,0 +1,160 @@
+diff --git a/02_HDL/final_design/datapath.vhd b/02_HDL/final_design/datapath.vhd
+index 3d8026a..384883b 100644
+--- a/02_HDL/final_design/datapath.vhd
++++ b/02_HDL/final_design/datapath.vhd
+@@ -11,6 +11,7 @@ entity datapath is
+        ImmSrc:      in  STD_LOGIC_VECTOR(1 downto 0);    -- mode de Extend
+        RegWrite:    in  STD_LOGIC;                       -- 1 : ecrire dans le Register File
+        RegSrc:      in  STD_LOGIC_VECTOR(1 downto 0);    -- (0) : RA1 = 15 ; (1) : RA2 = Rd
++       Link:        in  STD_LOGIC;
+        PC:          out STD_LOGIC_VECTOR(31 downto 0);   -- adresse de l'instruction courante
+        ALUFlags:    out STD_LOGIC_VECTOR(3 downto 0);    -- N Z C V de l'ALU (vers condlogic)
+        -- sorties d'observation
+@@ -75,6 +76,8 @@ architecture struct of datapath is
+   signal SrcA_i, SrcB_i, WriteData_i, ExtImm:     STD_LOGIC_VECTOR(31 downto 0);
+   signal ALUResult_i, ReadData, Result_i:         STD_LOGIC_VECTOR(31 downto 0);
+   signal ShiftedRD2:                              STD_LOGIC_VECTOR(31 downto 0);   -- Tache 3 : Rm apres le decalage
++  signal Regdestination: STD_LOGIC_VECTOR(3 downto 0);
++  signal Donneeaecrire: STD_LOGIC_VECTOR(31 downto 0);
+ begin
+   -- 1) chemin du PC (Lab 4)
+   pcmux:  mux2 generic map(32) port map(PCPlus4, Result_i, PCSrc, PCNext);   -- (d0, d1, s, y)
+@@ -87,7 +90,10 @@ begin
+   ra2mux: mux2 generic map(4) port map(Instr(3 downto 0), Instr(15 downto 12), RegSrc(1), RA2);
+ 
+   -- 3) Register File : A3 = Instr(15:12), WD3 = Result, R15 = PCPlus8
+-  rf: regfile port map(CLK, RegWrite, RA1, RA2, Instr(15 downto 12), Result_i, PCPlus8_i,
++  --  PC+4 dans R14 au lieu de Result dans Rd
++  muxregistre: mux2 generic map(4) port map(Instr(15 downto 12), "1110", Link, Regdestination);
++  muxdonnee: mux2 generic map(32) port map(Result_i, PCPlus4, Link, Donneeaecrire);
++  rf: regfile port map(CLK, RegWrite, RA1, RA2, Regdestination, Donneeaecrire, PCPlus8_i,
+                        SrcA_i, WriteData_i);   -- (CLK, RegWrite, RA1, RA2, A3, WD3, R15, RD1, RD2)
+ 
+   -- 4) extension de l'immediat et choix du 2e operande
+diff --git a/02_HDL/final_design/extend.vhd b/02_HDL/final_design/extend.vhd
+index 3070461..a0c575e 100644
+--- a/02_HDL/final_design/extend.vhd
++++ b/02_HDL/final_design/extend.vhd
+@@ -1,3 +1,6 @@
++-- MP1 - Tache4 (BL) : extension de signe de Imm24 pour les branchements vers l'arriere (B et BL).
++-- Reprend la correction trouvee par Blandine dans le cas de diagnostic (04_RESULTS/DEBUG_CASE/extend_corrige.vhd) :
++-- seule la ligne du mode "10" change, les 6 bits de poids fort recopient le bit de signe Instr(23).
+ library IEEE; use IEEE.STD_LOGIC_1164.all;
+ 
+ entity extend is
+@@ -7,10 +10,13 @@ entity extend is
+ end;
+ 
+ architecture synth of extend is
++  signal Signe6: STD_LOGIC_VECTOR(5 downto 0);      -- 6 copies du bit de signe de Imm24
+ begin
++  Signe6 <= (others => Instr(23));
++
+   with ImmSrc select ExtImm <=
+     X"000000" & Instr(7 downto 0)          when "00",     -- Imm8  : 24 zeros + 8 bits
+     X"00000"  & Instr(11 downto 0)         when "01",     -- Imm12 : 20 zeros + 12 bits
+-    "000000"  & Instr(23 downto 0) & "00"  when "10",     -- Imm24 : 6 zeros + 24 bits + 2 zeros (x4)
++    Signe6    & Instr(23 downto 0) & "00"  when "10",     -- Imm24 : 6 bits de signe + 24 bits + 2 zeros (x4)
+     X"00000000"                            when others;   -- "11" : mode non utilise
+ end;
+diff --git a/02_HDL/final_design/maindec.vhd b/02_HDL/final_design/maindec.vhd
+index cd6b909..64f787a 100644
+--- a/02_HDL/final_design/maindec.vhd
++++ b/02_HDL/final_design/maindec.vhd
+@@ -3,6 +3,7 @@ library IEEE; use IEEE.STD_LOGIC_1164.all;
+ entity maindec is
+   port(Op:             in  STD_LOGIC_VECTOR(1 downto 0);
+        Funct5, Funct0: in  STD_LOGIC;
++       L:              in  STD_LOGIC;
+        Branch:         out STD_LOGIC;                     -- 1 : instruction B
+        MemtoReg:       out STD_LOGIC;                     -- 1 : resultat = donnee lue en memoire
+        MemW:           out STD_LOGIC;                     -- 1 : ecrire en memoire (STR)
+@@ -10,16 +11,18 @@ entity maindec is
+        ImmSrc:         out STD_LOGIC_VECTOR(1 downto 0);  -- mode de Extend
+        RegW:           out STD_LOGIC;                     -- 1 : ecrire dans le Register File
+        RegSrc:         out STD_LOGIC_VECTOR(1 downto 0);  -- (0) : RA1 = 15 ; (1) : RA2 = Rd
+-       ALUOp:          out STD_LOGIC);                    -- 1 : traitement de donnees (DP)
++       ALUOp:          out STD_LOGIC;                     -- 1 : traitement de donnees (DP)
++       Link:           out STD_LOGIC);
+ end;
+ 
+ architecture behave of maindec is
+ begin
+-  process(Op, Funct5, Funct0) begin
++  process(Op, Funct5, Funct0, L) begin
+     -- 1) valeurs par defaut sures : aucune ecriture, aucun saut, addition.
+     --    Les X (don't care) de la table prennent aussi ces valeurs (0).
+     Branch <= '0'; MemtoReg <= '0'; MemW <= '0'; ALUSrc <= '0';
+     ImmSrc <= "00"; RegW <= '0'; RegSrc <= "00"; ALUOp <= '0';
++    Link <= '0';
+ 
+     -- 2) on change seulement ce qui differe selon le type d'instruction
+     case Op is
+@@ -46,6 +49,11 @@ begin
+         ALUSrc <= '1';                      -- cible = R15 + (Imm24 x 4)
+         ImmSrc <= "10";
+         RegSrc <= "01";                     -- RA1 = 15
++        -- on garde l'adresse de retour dans R14
++        if L='1' then
++          Link <= '1';
++          RegW <= '1';
++        end if;
+ 
+       when others =>                        -- Op = 11 : non supporte
+         null;                               -- on garde les valeurs par defaut sures
+diff --git a/02_HDL/final_design/top_lab4.vhd b/02_HDL/final_design/top_lab4.vhd
+index a1b67e3..572ff97 100644
+--- a/02_HDL/final_design/top_lab4.vhd
++++ b/02_HDL/final_design/top_lab4.vhd
+@@ -29,6 +29,7 @@ architecture struct of top_lab4 is
+   component maindec
+     port(Op:             in  STD_LOGIC_VECTOR(1 downto 0);
+          Funct5, Funct0: in  STD_LOGIC;
++         L:              in  STD_LOGIC;
+          Branch:         out STD_LOGIC;
+          MemtoReg:       out STD_LOGIC;
+          MemW:           out STD_LOGIC;
+@@ -36,7 +37,8 @@ architecture struct of top_lab4 is
+          ImmSrc:         out STD_LOGIC_VECTOR(1 downto 0);
+          RegW:           out STD_LOGIC;
+          RegSrc:         out STD_LOGIC_VECTOR(1 downto 0);
+-         ALUOp:          out STD_LOGIC);
++         ALUOp:          out STD_LOGIC;
++         Link:           out STD_LOGIC);
+   end component;
+   component aludec
+     port(ALUOp:      in  STD_LOGIC;
+@@ -74,6 +76,7 @@ architecture struct of top_lab4 is
+          ImmSrc:      in  STD_LOGIC_VECTOR(1 downto 0);
+          RegWrite:    in  STD_LOGIC;
+          RegSrc:      in  STD_LOGIC_VECTOR(1 downto 0);
++         Link:        in  STD_LOGIC;
+          PC:          out STD_LOGIC_VECTOR(31 downto 0);
+          ALUFlags:    out STD_LOGIC_VECTOR(3 downto 0);
+          PCPlus8:     out STD_LOGIC_VECTOR(31 downto 0);
+@@ -90,13 +93,14 @@ architecture struct of top_lab4 is
+   signal ALUFlags_i:                                        STD_LOGIC_VECTOR(3 downto 0);
+   signal PCSrc_i, RegWrite_i, MemWrite_i:                   STD_LOGIC;
+   signal NoWrite:                                           STD_LOGIC;   -- MP1 : CMP
++  signal Link: STD_LOGIC;
+ begin
+   -- 1) memoire d'instructions : l'adresse est le PC
+   im: imem generic map(FICHIER_INSTR) port map(PC_i, Instr_i);
+ 
+   -- 2) decodeurs du Lab 3 : Op = Instr(27:26), Funct = Instr(25:20), Rd = Instr(15:12)
+-  md: maindec port map(Instr_i(27 downto 26), Instr_i(25), Instr_i(20),
+-                       Branch, MemtoReg, MemW, ALUSrc, ImmSrc, RegW, RegSrc, ALUOp);
++  md: maindec port map(Instr_i(27 downto 26), Instr_i(25), Instr_i(20), Instr_i(24),
++                       Branch, MemtoReg, MemW, ALUSrc, ImmSrc, RegW, RegSrc, ALUOp, Link);
+   ad: aludec  port map(ALUOp, Instr_i(24 downto 20), ALUControl, FlagW_i, NoWrite);
+   pl: pclogic port map(Instr_i(15 downto 12), Branch, RegW, PCS);
+ 
+@@ -106,7 +110,7 @@ begin
+ 
+   -- 4) datapath avec le chemin du PC
+   dp: datapath port map(CLK, Reset, Instr_i, PCSrc_i, MemtoReg, MemWrite_i, ALUControl, ALUSrc,
+-                        ImmSrc, RegWrite_i, RegSrc,
++                        ImmSrc, RegWrite_i, RegSrc, Link,
+                         PC_i, ALUFlags_i, PCPlus8, SrcA, SrcB, ALUResult, Result, WriteData);
+ 
+   -- sorties d'observation

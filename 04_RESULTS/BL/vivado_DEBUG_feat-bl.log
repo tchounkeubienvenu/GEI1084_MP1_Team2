@@ -1,0 +1,13 @@
+Vivado Simulator 2017.4
+Time resolution is 1 ps
+===== Suite DEBUG =====
+--   cycle 1 : PC=00000000 Instr=E2871020 ALUResult=00000020 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+DBG  cycle 2 : PC=00000004 Instr=EA000001 ALUResult=00000010 WriteData=00000020 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1  OK
+DBG  cycle 3 : PC=00000010 Instr=EAFFFFFC ALUResult=00000008 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1  OK
+DBG  cycle 4 : PC=00000008 Instr=E2822001 ALUResult=00000001 WriteData=00000020 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+DBG  cycle 5 : PC=0000000C Instr=EA000000 ALUResult=00000014 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=1  OK
+DBG  cycle 6 : PC=00000014 Instr=E2823000 ALUResult=00000001 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Note: Suite DEBUG : 6 cycles verifies, 0 cycle(s) en erreur
+Time: 80 ns  Iteration: 0  Process: /tb_debug/t/verif  File: C:/Users/zongo/OneDrive/Documents/architecture/GEI1084_MP1_Team2/03_TESTBENCH/testbench/tb_mp1.vhd
+Note: Suite DEBUG : VALIDATION REUSSIE
+Time: 80 ns  Iteration: 0  Process: /tb_debug/t/verif  File: C:/Users/zongo/OneDrive/Documents/architecture/GEI1084_MP1_Team2/03_TESTBENCH/testbench/tb_mp1.vhd

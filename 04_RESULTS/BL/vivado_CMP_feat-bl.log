@@ -1,0 +1,30 @@
+Vivado Simulator 2017.4
+Time resolution is 1 ps
+===== Suite CMP =====
+--   cycle 1 : PC=00000000 Instr=E2871005 ALUResult=00000005 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 2 : PC=00000004 Instr=E2872005 ALUResult=00000005 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+C1   cycle 3 : PC=00000008 Instr=E1510002 ALUResult=00000000 WriteData=00000005 NZCV=0000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=0  OK
+C1   cycle 4 : PC=0000000C Instr=E2871009 ALUResult=00000009 WriteData=00000000 NZCV=0110 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 5 : PC=00000010 Instr=E2872004 ALUResult=00000004 WriteData=00000000 NZCV=0110 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+C2   cycle 6 : PC=00000014 Instr=E1510002 ALUResult=00000005 WriteData=00000004 NZCV=0110 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=0  OK
+C3   cycle 7 : PC=00000018 Instr=E1520001 ALUResult=FFFFFFFB WriteData=00000009 NZCV=0010 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=0  OK
+C3   cycle 8 : PC=0000001C Instr=E2473001 ALUResult=FFFFFFFF WriteData=00000009 NZCV=1000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 9 : PC=00000020 Instr=E2874001 ALUResult=00000001 WriteData=00000009 NZCV=1000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+C4   cycle 10 : PC=00000024 Instr=E1530004 ALUResult=FFFFFFFE WriteData=00000001 NZCV=1000 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=0  OK
+C4   cycle 11 : PC=00000028 Instr=E287005A ALUResult=0000005A WriteData=00000000 NZCV=1010 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 12 : PC=0000002C Instr=E28730AB ALUResult=000000AB WriteData=00000000 NZCV=1010 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+C6   cycle 13 : PC=00000030 Instr=E1510002 ALUResult=00000005 WriteData=00000004 NZCV=1010 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=0  OK
+C6   cycle 14 : PC=00000034 Instr=E2805000 ALUResult=0000005A WriteData=0000005A NZCV=0010 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+C6   cycle 15 : PC=00000038 Instr=E2836000 ALUResult=000000AB WriteData=0000005A NZCV=0010 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 16 : PC=0000003C Instr=E2871007 ALUResult=00000007 WriteData=00000000 NZCV=0010 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 17 : PC=00000040 Instr=E2872007 ALUResult=00000007 WriteData=00000000 NZCV=0010 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+C7   cycle 18 : PC=00000044 Instr=E1510002 ALUResult=00000000 WriteData=00000007 NZCV=0010 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=0  OK
+C7   cycle 19 : PC=00000048 Instr=02833001 ALUResult=000000AC WriteData=00000007 NZCV=0110 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+C7   cycle 20 : PC=0000004C Instr=12833001 ALUResult=000000AD WriteData=00000007 NZCV=0110 CondEx=0 RegWrite=0 MemWrite=0 PCSrc=0  OK
+C7   cycle 21 : PC=00000050 Instr=E2838000 ALUResult=000000AC WriteData=0000005A NZCV=0110 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+C7   cycle 22 : PC=00000054 Instr=11510007 ALUResult=00000007 WriteData=00000000 NZCV=0110 CondEx=0 RegWrite=0 MemWrite=0 PCSrc=0  OK
+C7   cycle 23 : PC=00000058 Instr=E2879000 ALUResult=00000000 WriteData=0000005A NZCV=0110 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Note: Suite CMP : 23 cycles verifies, 0 cycle(s) en erreur
+Time: 250 ns  Iteration: 0  Process: /tb_cmp/t/verif  File: C:/Users/zongo/OneDrive/Documents/architecture/GEI1084_MP1_Team2/03_TESTBENCH/testbench/tb_mp1.vhd
+Note: Suite CMP : VALIDATION REUSSIE
+Time: 250 ns  Iteration: 0  Process: /tb_cmp/t/verif  File: C:/Users/zongo/OneDrive/Documents/architecture/GEI1084_MP1_Team2/03_TESTBENCH/testbench/tb_mp1.vhd
