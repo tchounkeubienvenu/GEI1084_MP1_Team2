@@ -1,0 +1,33 @@
+Suite REG - programme et resultats attendus (modele de reference)
+Adr   Code      ID    Assembleur                                                              ALUResult NZCV avant RW
+0000  E28710CC  --    ADD   R1, R7, #0xCC ; R1 = 0xCC = 1100 1100                             000000CC  0000       1
+0004  E28720AA  --    ADD   R2, R7, #0xAA ; R2 = 0xAA = 1010 1010                             000000AA  0000       1
+0008  E0813002  R1    ADD   R3, R1, R2    ; 0xCC + 0xAA = 0x176 (retenue vers le bit 8)       00000176  0000       1
+000C  E0424001  R1    SUB   R4, R2, R1    ; 0xAA - 0xCC = 0xFFFFFFDE ; S = 0 : flags inchanges  FFFFFFDE  0000       1
+0010  E0515002  R1    SUBS  R5, R1, R2    ; 0xCC - 0xAA = 0x22 ; NZCV <- 0010                 00000022  0000       1
+0014  E0016002  R2    AND   R6, R1, R2    ; 0x88 ; flags de SUBS visibles : 0010              00000088  0010       1
+0018  E1818002  R2    ORR   R8, R1, R2    ; 0xEE                                              000000EE  0010       1
+001C  E0119007  R2    ANDS  R9, R1, R7    ; 0 ; N,Z <- 0,1 ; C,V gardes (FlagW = 10)          00000000  0010       1
+0020  E288A000  R2    ADD   R10, R8, #0   ; relit R8 = 0xEE ; NZCV = 0110 (C garde a 1)       000000EE  0110       1
+0024  E287B0FF  R3    ADD   R11, R7, #0xFF ; 0x000000FF (pas 0xFFFFFFFF)                      000000FF  0110       1
+0028  E24BC010  R3    SUB   R12, R11, #0x10 ; 0xEF                                            000000EF  0110       1
+002C  E20CB03C  R3    AND   R11, R12, #0x3C ; 0xEF & 0x3C = 0x2C                              0000002C  0110       1
+0030  E38BB041  R3    ORR   R11, R11, #0x41 ; 0x2C | 0x41 = 0x6D                              0000006D  0110       1
+0034  E5871014  R5    STR   R1, [R7, #0x14] ; mem[0x14] <- 0xCC ; MemWrite = 1, RegWrite = 0  00000014  0110       0
+0038  E5872018  R5    STR   R2, [R7, #0x18] ; mem[0x18] <- 0xAA                               00000018  0110       0
+003C  E597C014  R4    LDR   R12, [R7, #0x14] ; R12 <- mem[0x14] ; adresse 0x14                00000014  0110       1
+0040  E28C9000  R4    ADD   R9, R12, #0   ; relit R12 : 0xCC (donnee chargee)                 000000CC  0110       1
+0044  E0529001  R6    SUBS  R9, R2, R1    ; 0xAA - 0xCC < 0 : NZCV <- 1000                    FFFFFFDE  0110       1
+0048  B2899001  R6    ADDLT R9, R9, #1    ; N != V : executee, R9 = 0xFFFFFFDF                FFFFFFDF  1000       1
+004C  A2899001  R6    ADDGE R9, R9, #1    ; N != V : ignoree, RegWrite = 0                    FFFFFFE0  1000       0
+0050  A5871018  R6    STRGE R1, [R7, #0x18] ; ignoree : MemWrite = 0, mem[0x18] garde 0xAA    00000018  1000       0
+0054  E2898000  R6    ADD   R8, R9, #0    ; relit R9 : 0xFFFFFFDF (ADDGE sans effet)          FFFFFFDF  1000       1
+0058  E597A018  R6    LDR   R10, [R7, #0x18] ; R10 <- mem[0x18]                               00000018  1000       1
+005C  E28AA000  R6    ADD   R10, R10, #0  ; relit R10 : 0xAA (STRGE sans effet)               000000AA  1000       1
+0060  AA000002  R7    BGE   0x70          ; N != V : non pris, PCSrc = 0, PC suivant = PC + 4  00000070  1000       0
+0064  EA000001  R7    B     0x70          ; pris : cible = PC + 8 + 4 x 2 = 0x70, PCSrc = 1   00000070  1000       0
+0068  E2870011  R7    ADD   R0, R7, #0x11 ; sautee : ne doit jamais s'executer                (non executee)
+006C  E2870022  R7    ADD   R0, R7, #0x22 ; sautee : ne doit jamais s'executer                (non executee)
+0070  E2801000  R7    ADD   R1, R0, #0    ; adresse 0x70 ; relit R0 : 0 (les deux ADD sautees)  00000000  1000       1
+Ordre d'execution (PC par cycle) : 00 04 08 0C 10 14 18 1C 20 24 28 2C 30 34 38 3C 40 44 48 4C 50 54 58 5C 60 64 70
+Registres a la fin : R0=0 R1=0 R2=AA R3=176 R4=FFFFFFDE R5=22 R6=88 R7=0 R8=FFFFFFDF R9=FFFFFFDF R10=AA R11=6D R12=CC R13=0 R14=0
