@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="tb_shift_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="tb_shift" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="58.300 ns"></ZoomStartTime>
+      <ZoomEndTime time="177.101 ns"></ZoomEndTime>
+      <Cursor1Time time="116.600 ns"></Cursor1Time>
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="192"></NameColumnWidth>
+      <ValueColumnWidth column_width="156"></ValueColumnWidth>
+   </column_width_setting>
+   <WVObjectSize size="7" />
+   <wvobject fp_name="/tb_shift/t/dut/dp/Instr" type="array">
+      <obj_property name="ElementShortName">Instr[31:0]</obj_property>
+      <obj_property name="ObjectShortName">Instr[31:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_shift/t/dut/dp/PC" type="array">
+      <obj_property name="ElementShortName">PC[31:0]</obj_property>
+      <obj_property name="ObjectShortName">PC[31:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_shift/t/dut/dp/ALUFlags" type="array">
+      <obj_property name="ElementShortName">ALUFlags[3:0]</obj_property>
+      <obj_property name="ObjectShortName">ALUFlags[3:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_shift/t/dut/dp/SrcB_i" type="array">
+      <obj_property name="ElementShortName">SrcB_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">SrcB_i[31:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_shift/t/dut/dp/WriteData_i" type="array">
+      <obj_property name="ElementShortName">WriteData_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">WriteData_i[31:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_shift/t/dut/dp/ALUResult_i" type="array">
+      <obj_property name="ElementShortName">ALUResult_i[31:0]</obj_property>
+      <obj_property name="ObjectShortName">ALUResult_i[31:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/tb_shift/t/dut/dp/ShiftedRD2" type="array">
+      <obj_property name="ElementShortName">ShiftedRD2[31:0]</obj_property>
+      <obj_property name="ObjectShortName">ShiftedRD2[31:0]</obj_property>
+      <obj_property name="Radix">HEXRADIX</obj_property>
+   </wvobject>
+</wave_config>

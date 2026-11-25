@@ -12,6 +12,7 @@ import isa
 from isa import dp, mem, br_to
 
 R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 = range(13)
+R13, R14 = 13, 14   # Tache3 (SHIFT)
 
 
 def suite_cmp():
@@ -41,6 +42,59 @@ def suite_cmp():
     a(dp("ADD", R8, R3, ("#", 0)),  "ADD   R8, R3, #0    ; lit R3 : 0xAC", "C7")
     a(dp("CMP", 0, R1, ("R", R7), "NE"), "CMPNE R1, R7        ; condition fausse : flags inchanges", "C7")
     a(dp("ADD", R9, R7, ("#", 0)),  "ADD   R9, R7, #0    ; Flags toujours 0110", "C7")
+    return P
+
+
+def suite_shift():
+    """S1-S10 et C5 (Tâche 3). R7 = 0 n'est jamais écrit : il sert de zéro.
+    32 instructions : la mémoire d'instructions est pleine (32 mots)."""
+    P = []
+    a = lambda w, txt, i="--": P.append((w, txt, i))
+    # Construction de 0x12345678 (seul un immédiat de 8 bits existe : assemblage octet par octet)
+    a(dp("ADD", R1, R7, ("#", 0x12)), "ADD   R1, R7, #0x12")
+    a(dp("ADD", R2, R7, ("#", 0x34)), "ADD   R2, R7, #0x34")
+    a(dp("ORR", R1, R2, ("R", R1), sh="LSL", shamt=8), "ORR   R1, R2, R1, LSL #8   ; R1 = 0x1234")
+    a(dp("ADD", R2, R7, ("#", 0x56)), "ADD   R2, R7, #0x56")
+    a(dp("ORR", R1, R2, ("R", R1), sh="LSL", shamt=8), "ORR   R1, R2, R1, LSL #8   ; R1 = 0x123456")
+    a(dp("ADD", R2, R7, ("#", 0x78)), "ADD   R2, R7, #0x78")
+    a(dp("ORR", R1, R2, ("R", R1), sh="LSL", shamt=8), "ORR   R1, R2, R1, LSL #8   ; R1 = 0x12345678")
+    # S1 : LSL #0 renvoie exactement la valeur d'origine
+    a(dp("ADD", R3, R7, ("R", R1), sh="LSL", shamt=0), "ADD   R3, R7, R1, LSL #0   ; 0x12345678 inchange", "S1")
+    # S2 : LSL #1
+    a(dp("ADD", R2, R7, ("#", 3)), "ADD   R2, R7, #3")
+    a(dp("ADD", R4, R7, ("R", R2), sh="LSL", shamt=1), "ADD   R4, R7, R2, LSL #1   ; 3 << 1 = 6", "S2")
+    # S3 : LSL multibit et shamt = 31 (cas encouragé par le guide)
+    a(dp("ADD", R5, R7, ("R", R2), sh="LSL", shamt=4), "ADD   R5, R7, R2, LSL #4   ; 3 << 4 = 0x30", "S3")
+    a(dp("ADD", R9, R7, ("#", 1)), "ADD   R9, R7, #1")
+    a(dp("ADD", R10, R7, ("R", R9), sh="LSL", shamt=31), "ADD   R10, R7, R9, LSL #31 ; 1 << 31 = 0x80000000", "S3")
+    # S4 : LSR ordinaire
+    a(dp("ADD", R6, R7, ("#", 0x20)), "ADD   R6, R7, #0x20")
+    a(dp("ADD", R8, R7, ("R", R6), sh="LSR", shamt=1), "ADD   R8, R7, R6, LSR #1   ; 0x20 >> 1 = 0x10", "S4")
+    # S5 : LSR avec MSB = 1 : des zéros entrent à gauche (0xC0000000 = erreur ASR)
+    a(dp("ADD", R11, R7, ("R", R10), sh="LSR", shamt=1), "ADD   R11, R7, R10, LSR #1 ; 0x80000000 >> 1 = 0x40000000", "S5")
+    a(dp("SUB", R12, R7, ("#", 1)), "SUB   R12, R7, #1          ; R12 = 0xFFFFFFFF")
+    a(dp("ADD", R13, R7, ("R", R12), sh="LSR", shamt=4), "ADD   R13, R7, R12, LSR #4 ; 0x0FFFFFFF (ASR donnerait 0xFFFFFFFF)", "S5")
+    # S6 : tous les bits à 1 sortent du mot
+    a(dp("ADD", R13, R7, ("R", R10), s=1, sh="LSL", shamt=1), "ADDS  R13, R7, R10, LSL #1 ; 0x80000000 << 1 = 0 : Z = 1", "S6")
+    a(dp("ADD", R13, R7, ("R", R9), sh="LSR", shamt=1), "ADD   R13, R7, R9, LSR #1  ; Flags de S6 : 0100 ; 1 >> 1 = 0", "S6")
+    # C5 : dépassement signé (reporté de la suite CMP)
+    a(dp("CMP", 0, R10, ("R", R9)), "CMP   R10, R9              ; 0x80000000 - 1 = 0x7FFFFFFF", "C5")
+    a(dp("ADD", R13, R7, ("#", 1), "VS"), "ADDVS R13, R7, #1          ; Flags de C5 : 0011 (V = 1, N = 0) : executee", "C5")
+    a(dp("ADD", R13, R7, ("#", 2), "MI"), "ADDMI R13, R7, #2          ; N = 0 : ignoree (V ne se lit pas sur le signe)", "C5")
+    # S7 : AND avec opérande décalé
+    a(dp("ADD", R12, R7, ("#", 0xFF)), "ADD   R12, R7, #0xFF")
+    a(dp("AND", R13, R1, ("R", R12), sh="LSL", shamt=8), "AND   R13, R1, R12, LSL #8 ; 0x12345678 AND 0xFF00 = 0x5600", "S7")
+    # S8 : ORR avec opérande décalé
+    a(dp("ORR", R13, R12, ("R", R12), sh="LSL", shamt=8), "ORR   R13, R12, R12, LSL #8 ; 0xFF OR 0xFF00 = 0xFFFF", "S8")
+    # S9 : opérations sur registre non décalé (chemin du Lab 4)
+    a(dp("ADD", R13, R1, ("R", R2)), "ADD   R13, R1, R2          ; 0x12345678 + 3 = 0x1234567B", "S9")
+    a(dp("SUB", R13, R1, ("R", R2)), "SUB   R13, R1, R2          ; 0x12345678 - 3 = 0x12345675", "S9")
+    # S10 : chemin immédiat. Les bits 11:4 de ces instructions ressemblent à un champ de décalage
+    #       (Rm = R1, LSL #1) : si le décaleur touchait l'immédiat ou la donnée de STR, le résultat changerait.
+    a(dp("ADD", R13, R7, ("#", 0x81)), "ADD   R13, R7, #0x81       ; SrcB = ExtImm = 0x81", "S10")
+    a(mem("STR", R1, R7, 0x80), "STR   R1, [R7, #0x80]      ; WriteData = 0x12345678 (non decale)", "S10")
+    a(mem("LDR", R14, R7, 0x80), "LDR   R14, [R7, #0x80]     ; adresse 0x80 = ExtImm", "S10")
+    a(dp("ADD", R13, R14, ("#", 0)), "ADD   R13, R14, #0         ; relit R14 = 0x12345678", "S10")
     return P
 
 
@@ -113,6 +167,7 @@ def suite_debug():
 
 # nom : (programme, etape du processeur pour les attendus, nombre de cycles ou None = un par instruction)
 SUITES = {"CMP":   (suite_cmp,   dict(cmp=True, shift=False, bl=False, sext=False), None),
+          "SHIFT": (suite_shift, dict(cmp=True, shift=True,  bl=False, sext=False), None),
           "REG":   (suite_reg,   dict(cmp=True, shift=False, bl=False, sext=False), 27),
           "DEBUG": (suite_debug, dict(cmp=True, shift=False, bl=False, sext=True),  6)}
 
