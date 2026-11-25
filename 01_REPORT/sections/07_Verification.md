@@ -1,7 +1,5 @@
 # 7. Vérification, régression et diagnostic
 
-> **À COMPLÉTER (puis retirer cet encadré)** : la section 7.5 et les lignes S et B du bilan seront complétées quand les suites SHIFT (Tâche3) et BL (Tâche4) seront intégrées.
-
 ## 7.1 Méthode : prédire avant de simuler
 
 Un test n'est utile que si son résultat attendu est connu avant la simulation (guide, §8.1). Nous avons donc appliqué la même méthode à toutes les suites :
@@ -40,7 +38,7 @@ Sur la figure 7.1, on voit notamment : les deux STR de R5 avec MemWrite = 1 ; le
 
 [Figure 7.1 : `04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png` (et `REG_chronogramme_R7.png`).]
 
-Le programme complet du Lab 4 (20 instructions, `tb_top_lab4`) est aussi relancé après chaque extension. Après CMP, il donne 20 instructions sur 20 (`04_RESULTS/CMP/vivado_LAB4_regression_apres_CMP.log`).
+Le programme complet du Lab 4 (20 instructions, `tb_top_lab4`) est aussi relancé après chaque extension. Après CMP, il donne 20 instructions sur 20 (`04_RESULTS/CMP/vivado_LAB4_regression_apres_CMP.log`). Sur la version intégrée, il donne encore 20 instructions sur 20 (`04_RESULTS/REGRESSION/vivado_LAB4_integration.log`).
 
 ## 7.4 Tests de CMP : C1 à C7
 
@@ -48,7 +46,11 @@ Les tests C1 à C7 sont décrits à la section 3.6. Après l'ajout de CMP, la su
 
 ## 7.5 Tests du décalage (S1 à S10) et de BL (B1 à B8)
 
-[À COMPLÉTER après l'intégration des Tâches 3 et 4 : résumé des suites SHIFT et BL, avec un chronogramme lisible pour chacune. Les détails sont aux sections 4 et 5.]
+La suite SHIFT (32 cycles, `tb_shift`) couvre S1 à S10 et C5. Sur le processeur sans décaleur, elle échoue sur 27 cycles. Avec le décaleur, elle donne 32 cycles sur 32 (figures : `04_RESULTS/SHIFT/SHIFT_chronogramme.png` et `04_RESULTS/SHIFT/S5_LSR_MSB1.png`). Les détails sont à la section 4.
+
+La suite BL (25 cycles, `tb_bl`) couvre B1 à B8. D'après le modèle de référence, elle échoue sur 20 cycles sans BL. Avec BL et l'extension de signe, elle donne 25 cycles sur 25 (`04_RESULTS/BL/vivado_BL_feat-bl.log`). Les détails sont à la section 5.
+
+Sur la version intégrée, les six suites passent sous Vivado 2022.2 (`04_RESULTS/REGRESSION/BILAN_integration.txt`).
 
 ## 7.6 Diagnostic d'un défaut : branchement vers l'arrière
 
@@ -77,10 +79,10 @@ Ce cas justifie un choix de méthode : un test de branchement doit comparer le P
 | Famille | Tests | Suite et testbench | Résultat |
 |---|---|---|---|
 | CMP | C1 à C7 | CMP, `tb_cmp` | 23 cycles sur 23 (C5 dans la suite SHIFT) |
-| Décalage | S1 à S10 (+ C5) | SHIFT | [À compléter] |
-| BL | B1 à B8 | BL | [À compléter] |
+| Décalage | S1 à S10 (+ C5) | SHIFT, `tb_shift` | 32 cycles sur 32 |
+| BL | B1 à B8 | BL, `tb_bl` | 25 cycles sur 25 |
 | Régression du Lab 4 | R1 à R7 | REG, `tb_reg` | 27 cycles sur 27 (aussi après la correction de `extend`) |
-| Ligne de base | 20 instructions | `tb_top_lab4` | 20 sur 20 après CMP |
+| Ligne de base | 20 instructions | `tb_top_lab4` | 20 sur 20 après CMP et sur la version intégrée |
 | Diagnostic | DBG | DEBUG, `tb_debug` | 4 cycles en erreur avant la correction ; 6 sur 6 après |
 
 Le détail de chaque test (état initial, séquence, attendu, observé, statut, preuve) est dans `03_TESTBENCH/expected_results/ExpectedResults.csv`. La synthèse est dans `03_TESTBENCH/regression/RegressionSummary.csv`.

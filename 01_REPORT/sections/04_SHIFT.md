@@ -210,7 +210,7 @@ Résultats obtenus dans Vivado 2022.2 :
 | Suite CMP sur le nouveau processeur (régression) | 23 cycles, 0 erreur : validation réussie |
 | Suite REG sur le nouveau processeur (régression, Blandine) | 27 cycles, 0 erreur : validation réussie |
 
-Le programme du Lab 4 n'a pas été relancé séparément : les chemins qu'il utilise (registre sans décalage, immédiat, LDR, STR, branchement) sont couverts par S9, S10, la suite CMP et la suite REG de Blandine (27 sur 27).
+Le programme complet du Lab 4 a été simulé sur la version intégrée, sous Vivado 2022.2 : les 20 instructions sont vérifiées, sans erreur (`04_RESULTS/REGRESSION/vivado_LAB4_integration.log`). Les chemins qu'il utilise (registre sans décalage, immédiat, LDR, STR, branchement) sont aussi couverts par S9, S10, la suite CMP et la suite REG (27 sur 27).
 
 Les fichiers utilisés comme preuves sont disponibles dans les répertoires suivants :
 
