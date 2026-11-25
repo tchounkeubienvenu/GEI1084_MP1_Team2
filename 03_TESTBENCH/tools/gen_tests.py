@@ -164,12 +164,48 @@ def suite_debug():
     a(dp("ADD", R3, R2, ("#", 0)), "ADD   R3, R2, #0    ; relit R2 : 1", "DBG")
     return P
 
+def suite_bl():
+    """B1-B8 (Owen, Tache4). SUB1 en 0x30, SUB2 en 0x20, retour par ADD R15, R14, #0.
+    R7 = 0 donc ADD Rx, R14, #0 sert de temoin pour voir R14 dans ALUResult.
+    Pas de decalage dans ce programme."""
+    P = []
+    a = lambda w, txt, i="--": P.append((w, txt, i))
+    a(dp("ADD", R14, R7, ("#", 0x5A)), "ADD   R14, R7, #0x5A ; R14 = 0x5A")
+    a(br_to(0x04, 0x0C), "B     0x0C           ; B normal, RegWrite = 0", "B1")
+    a(dp("ADD", R1, R7, ("#", 0xEE)), "ADD   R1, R7, #0xEE  ; sautee")
+    a(dp("ADD", R5, R14, ("#", 0)), "ADD   R5, R14, #0    ; temoin : R14 = 0x5A, B ne l'a pas touche", "B1")
+    a(br_to(0x10, 0x30, link=True), "BL    SUB1 (0x30)    ; R14 <- 0x14", "B2")
+    a(dp("ADD", R6, R14, ("#", 0)), "ADD   R6, R14, #0    ; retour de SUB1 : R14 = 0x14", "B8")
+    a(br_to(0x18, 0x48), "B     0x48           ; on passe les sous-programmes")
+    a(dp("ADD", R1, R7, ("#", 0xEE)), "ADD   R1, R7, #0xEE  ; jamais execute")
+    a(dp("ADD", R10, R14, ("#", 0)), "SUB2: ADD R10, R14, #0 ; temoin : 0x4C apres B4, 0x5C apres B5", "B45")
+    a(dp("ADD", 15, R14, ("#", 0)), "      ADD R15, R14, #0 ; retour", "B45")
+    a(dp("ADD", R1, R7, ("#", 0xEE)), "ADD   R1, R7, #0xEE  ; jamais execute")
+    a(dp("ADD", R1, R7, ("#", 0xEE)), "ADD   R1, R7, #0xEE  ; jamais execute")
+    a(dp("ADD", R8, R14, ("#", 0)), "SUB1: ADD R8, R14, #0  ; temoin : 0x14 = PC+4 du BL (PC+8 donnerait 0x18)", "B3")
+    a(dp("ADD", R9, R7, ("#", 0x33)), "      ADD R9, R7, #0x33 ; ecriture normale apres BL", "B7")
+    a(dp("ADD", R11, R9, ("#", 0)), "      ADD R11, R9, #0  ; temoin : R9 = 0x33", "B7")
+    a(dp("ADD", R12, R14, ("#", 0)), "      ADD R12, R14, #0 ; temoin : R14 = 0x14, pas ecrase", "B7")
+    a(dp("ADD", 15, R14, ("#", 0)), "      ADD R15, R14, #0 ; retour a 0x14", "B8")
+    a(dp("ADD", R1, R7, ("#", 0xEE)), "ADD   R1, R7, #0xEE  ; jamais execute")
+    a(br_to(0x48, 0x20, link=True), "BL    SUB2 (0x20)    ; vers l'arriere, Imm24 = 0xFFFFF4 ; R14 <- 0x4C", "B4")
+    a(dp("ADD", R1, R7, ("#", 7)), "ADD   R1, R7, #7")
+    a(dp("ADD", R2, R7, ("#", 7)), "ADD   R2, R7, #7")
+    a(dp("CMP", 0, R1, ("R", R2)), "CMP   R1, R2         ; Z = 1")
+    a(br_to(0x58, 0x20, "EQ", link=True), "BLEQ  SUB2 (0x20)    ; condition vraie : saut, R14 <- 0x5C", "B5")
+    a(dp("SUB", R14, R7, ("#", 1)), "SUB   R14, R7, #1    ; R14 = 0xFFFFFFFF", "B6")
+    a(br_to(0x60, 0x20, "NE", link=True), "BLNE  SUB2 (0x20)    ; condition fausse : PC+4, R14 garde 0xFFFFFFFF", "B6")
+    a(dp("ADD", R3, R14, ("#", 0)), "ADD   R3, R14, #0    ; temoin : 0xFFFFFFFF (pas 0x64)", "B6")
+    a(br_to(0x68, 0x68), "B     .              ; fin, boucle sur place")
+    return P
+
 
 # nom : (programme, etape du processeur pour les attendus, nombre de cycles ou None = un par instruction)
 SUITES = {"CMP":   (suite_cmp,   dict(cmp=True, shift=False, bl=False, sext=False), None),
           "SHIFT": (suite_shift, dict(cmp=True, shift=True,  bl=False, sext=False), None),
           "REG":   (suite_reg,   dict(cmp=True, shift=False, bl=False, sext=False), 27),
-          "DEBUG": (suite_debug, dict(cmp=True, shift=False, bl=False, sext=True),  6)}
+          "DEBUG": (suite_debug, dict(cmp=True, shift=False, bl=False, sext=True),  6),
+          "BL":    (suite_bl,    dict(cmp=True, shift=True,  bl=True,  sext=True),  25)}
 
 # suites dont les attendus ne doivent pas dependre de l'etape du projet (regression)
 INVARIANTES = ("REG",)
