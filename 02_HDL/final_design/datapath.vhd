@@ -55,6 +55,13 @@ architecture struct of datapath is
          A, WD:         in  STD_LOGIC_VECTOR(31 downto 0);
          RD:            out STD_LOGIC_VECTOR(31 downto 0));
   end component;
+  component shifter                                       -- Tache 3 : decaleur LSL / LSR
+    port(A:     in  STD_LOGIC_VECTOR(31 downto 0);
+         Sh:    in  STD_LOGIC_VECTOR(1 downto 0);
+         Shamt: in  STD_LOGIC_VECTOR(4 downto 0);
+         RegSh: in  STD_LOGIC;
+         Y:     out STD_LOGIC_VECTOR(31 downto 0));
+  end component;
   component alu32_flags
     port(A, B:       in  STD_LOGIC_VECTOR(31 downto 0);
          ALUControl: in  STD_LOGIC_VECTOR(1 downto 0);
@@ -67,6 +74,7 @@ architecture struct of datapath is
   signal RA1, RA2:                                STD_LOGIC_VECTOR(3 downto 0);
   signal SrcA_i, SrcB_i, WriteData_i, ExtImm:     STD_LOGIC_VECTOR(31 downto 0);
   signal ALUResult_i, ReadData, Result_i:         STD_LOGIC_VECTOR(31 downto 0);
+  signal ShiftedRD2:                              STD_LOGIC_VECTOR(31 downto 0);   -- Tache 3 : Rm apres le decalage
 begin
   -- 1) chemin du PC (Lab 4)
   pcmux:  mux2 generic map(32) port map(PCPlus4, Result_i, PCSrc, PCNext);   -- (d0, d1, s, y)
@@ -84,7 +92,12 @@ begin
 
   -- 4) extension de l'immediat et choix du 2e operande
   ext:     extend port map(Instr(23 downto 0), ImmSrc, ExtImm);
-  srcbmux: mux2 generic map(32) port map(WriteData_i, ExtImm, ALUSrc, SrcB_i);
+  -- Tache 3 : RD2 passe dans le decaleur avant le mux ALUSrc.
+  --   L'immediat (ExtImm) ne passe pas par le decaleur.
+  --   WriteData (la donnee de STR) reste RD2 sans decalage.
+  dec:     shifter port map(WriteData_i, Instr(6 downto 5), Instr(11 downto 7), Instr(4), ShiftedRD2);
+                            -- (A, Sh, Shamt, RegSh, Y)
+  srcbmux: mux2 generic map(32) port map(ShiftedRD2, ExtImm, ALUSrc, SrcB_i);
 
   -- 5) ALU du Laboratoire 1
   alu: alu32_flags port map(SrcA_i, SrcB_i, ALUControl, ALUResult_i, ALUFlags);

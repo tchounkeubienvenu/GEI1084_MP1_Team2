@@ -3,19 +3,19 @@ C1,CMP equality / Z,,,,
 C2,CMP positive subtraction,,,,
 C3,CMP negative subtraction,,,,
 C4,CMP carry/borrow-sensitive,,,,
-C5,CMP signed-overflow-sensitive,,,,
+C5,CMP : débordement signé,"ALUResult=0x7FFFFFFF ; RegWrite=0 pour CMP ; NZCV après=0011 (V=1 alors que N=0) ; ADDVS exécutée (RegWrite=1) ; ADDMI ignorée (RegWrite=0)",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
 C6,CMP no register write,,,,
 C7,CMP flags drive conditional execution,,,,
-S1,LSL #0,,,,
-S2,LSL #1,,,,
-S3,multi-bit LSL,,,,
-S4,ordinary LSR,,,,
-S5,LSR MSB=1 zero fill,,,,
-S6,shift-to-zero,,,,
-S7,AND shifted,,,,
-S8,ORR shifted,,,,
-S9,unshifted register regression,,,,
-S10,immediate-path regression,,,,
+S1,LSL #0,"ALUResult=R3=0x12345678 (identique à R1)",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
+S2,LSL #1,"ALUResult=R4=0x00000006",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
+S3,LSL avec plusieurs positions,"R5=0x00000030 ; R10=0x80000000 (shamt=31)",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
+S4,LSR normal,"ALUResult=R8=0x00000010",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
+S5,LSR avec bit de poids fort à 1,"R11=0x40000000 (0xC0000000 = erreur de décalage arithmétique) ; R13=0x0FFFFFFF (0xFFFFFFFF = erreur de décalage arithmétique)",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
+S6,Décalage donnant zéro,"ALUResult=0x00000000 pendant les deux cycles ; NZCV après ADDS=0100",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
+S7,AND avec décalage,"ALUResult=0x00005600 (sans décalage : 0x00000078)",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
+S8,ORR avec décalage,"ALUResult=0x0000FFFF (sans décalage : 0x000000FF)",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
+S9,Vérification du chemin registre sans décalage,"ALUResult=0x1234567B puis 0x12345675 (chemin registre du Lab 4)",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
+S10,Vérification du chemin immédiat,"ALUResult=0x81 ; STR : adresse=0x80, WriteData=0x12345678 non décalé, MemWrite=1 ; LDR : adresse=0x80, R14=0x12345678 ; valeur relue=0x12345678",Conforme : 0 écart (vivado_SHIFT_final_REUSSI.log),PASS,"04_RESULTS/SHIFT/ ; résultats attendus cycle par cycle : 03_TESTBENCH/expected_results/SHIFT_attendu.txt"
 B1,ordinary B / R14 unchanged,,,,
 B2,forward BL,,,,
 B3,PC+4 vs PC+8,,,,
