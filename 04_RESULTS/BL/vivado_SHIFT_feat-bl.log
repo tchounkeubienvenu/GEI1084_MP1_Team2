@@ -1,0 +1,39 @@
+Vivado Simulator 2017.4
+Time resolution is 1 ps
+===== Suite SHIFT =====
+--   cycle 1 : PC=00000000 Instr=E2871012 ALUResult=00000012 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 2 : PC=00000004 Instr=E2872034 ALUResult=00000034 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 3 : PC=00000008 Instr=E1821401 ALUResult=00001234 WriteData=00000012 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 4 : PC=0000000C Instr=E2872056 ALUResult=00000056 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 5 : PC=00000010 Instr=E1821401 ALUResult=00123456 WriteData=00001234 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 6 : PC=00000014 Instr=E2872078 ALUResult=00000078 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 7 : PC=00000018 Instr=E1821401 ALUResult=12345678 WriteData=00123456 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S1   cycle 8 : PC=0000001C Instr=E0873001 ALUResult=12345678 WriteData=12345678 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 9 : PC=00000020 Instr=E2872003 ALUResult=00000003 WriteData=12345678 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S2   cycle 10 : PC=00000024 Instr=E0874082 ALUResult=00000006 WriteData=00000003 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S3   cycle 11 : PC=00000028 Instr=E0875202 ALUResult=00000030 WriteData=00000003 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 12 : PC=0000002C Instr=E2879001 ALUResult=00000001 WriteData=12345678 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S3   cycle 13 : PC=00000030 Instr=E087AF89 ALUResult=80000000 WriteData=00000001 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 14 : PC=00000034 Instr=E2876020 ALUResult=00000020 WriteData=00000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S4   cycle 15 : PC=00000038 Instr=E08780A6 ALUResult=00000010 WriteData=00000020 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S5   cycle 16 : PC=0000003C Instr=E087B0AA ALUResult=40000000 WriteData=80000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+--   cycle 17 : PC=00000040 Instr=E247C001 ALUResult=FFFFFFFF WriteData=12345678 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S5   cycle 18 : PC=00000044 Instr=E087D22C ALUResult=0FFFFFFF WriteData=FFFFFFFF NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S6   cycle 19 : PC=00000048 Instr=E097D08A ALUResult=00000000 WriteData=80000000 NZCV=0000 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S6   cycle 20 : PC=0000004C Instr=E087D0A9 ALUResult=00000000 WriteData=00000001 NZCV=0100 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+C5   cycle 21 : PC=00000050 Instr=E15A0009 ALUResult=7FFFFFFF WriteData=00000001 NZCV=0100 CondEx=1 RegWrite=0 MemWrite=0 PCSrc=0  OK
+C5   cycle 22 : PC=00000054 Instr=6287D001 ALUResult=00000001 WriteData=12345678 NZCV=0011 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+C5   cycle 23 : PC=00000058 Instr=4287D002 ALUResult=00000002 WriteData=00000003 NZCV=0011 CondEx=0 RegWrite=0 MemWrite=0 PCSrc=0  OK
+--   cycle 24 : PC=0000005C Instr=E287C0FF ALUResult=000000FF WriteData=00000064 NZCV=0011 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S7   cycle 25 : PC=00000060 Instr=E001D40C ALUResult=00005600 WriteData=000000FF NZCV=0011 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S8   cycle 26 : PC=00000064 Instr=E18CD40C ALUResult=0000FFFF WriteData=000000FF NZCV=0011 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S9   cycle 27 : PC=00000068 Instr=E081D002 ALUResult=1234567B WriteData=00000003 NZCV=0011 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S9   cycle 28 : PC=0000006C Instr=E041D002 ALUResult=12345675 WriteData=00000003 NZCV=0011 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S10  cycle 29 : PC=00000070 Instr=E287D081 ALUResult=00000081 WriteData=12345678 NZCV=0011 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S10  cycle 30 : PC=00000074 Instr=E5871080 ALUResult=00000080 WriteData=12345678 NZCV=0011 CondEx=1 RegWrite=0 MemWrite=1 PCSrc=0  OK
+S10  cycle 31 : PC=00000078 Instr=E597E080 ALUResult=00000080 WriteData=00000000 NZCV=0011 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+S10  cycle 32 : PC=0000007C Instr=E28ED000 ALUResult=12345678 WriteData=00000000 NZCV=0011 CondEx=1 RegWrite=1 MemWrite=0 PCSrc=0  OK
+Note: Suite SHIFT : 32 cycles verifies, 0 cycle(s) en erreur
+Time: 340 ns  Iteration: 0  Process: /tb_shift/t/verif  File: C:/Users/zongo/OneDrive/Documents/architecture/GEI1084_MP1_Team2/03_TESTBENCH/testbench/tb_mp1.vhd
+Note: Suite SHIFT : VALIDATION REUSSIE
+Time: 340 ns  Iteration: 0  Process: /tb_shift/t/verif  File: C:/Users/zongo/OneDrive/Documents/architecture/GEI1084_MP1_Team2/03_TESTBENCH/testbench/tb_mp1.vhd
