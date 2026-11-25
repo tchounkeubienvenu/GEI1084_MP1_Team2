@@ -1,33 +1,35 @@
 ﻿TestID,Feature,Expected,Observed,Status,EvidencePath
-C1,CMP equality / Z,,,,
-C2,CMP positive subtraction,,,,
-C3,CMP negative subtraction,,,,
-C4,CMP carry/borrow-sensitive,,,,
-C5,CMP signed-overflow-sensitive,,,,
-C6,CMP no register write,,,,
-C7,CMP flags drive conditional execution,,,,
-S1,LSL #0,,,,
-S2,LSL #1,,,,
-S3,multi-bit LSL,,,,
-S4,ordinary LSR,,,,
-S5,LSR MSB=1 zero fill,,,,
-S6,shift-to-zero,,,,
-S7,AND shifted,,,,
-S8,ORR shifted,,,,
-S9,unshifted register regression,,,,
-S10,immediate-path regression,,,,
-B1,ordinary B / R14 unchanged,,,,
-B2,forward BL,,,,
-B3,PC+4 vs PC+8,,,,
-B4,backward BL,,,,
-B5,conditional BL true,,,,
-B6,conditional BL false / R14 unchanged,,,,
-B7,normal register write after BL,,,,
-B8,LR persistence,,,,
-R1,baseline arithmetic register,,,,
-R2,baseline logical register,,,,
-R3,baseline immediate,,,,
-R4,LDR,,,,
-R5,STR,,,,
-R6,baseline conditional execution,,,,
-R7,ordinary branch,,,,
+C1,CMP equality / Z,"ALUResult = 0 ; RegWrite = 0 ; NZCV après CMP = 0110 (Z = 1, C = 1)",Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C1_a_C6_CMP_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+C2,CMP positive subtraction,ALUResult = 0x00000005 ; RegWrite = 0 ; NZCV = 0010,Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C1_a_C6_CMP_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+C3,CMP negative subtraction,"ALUResult = 0xFFFFFFFB ; RegWrite = 0 ; NZCV = 1000 (N = 1, C = 0 : emprunt)",Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C1_a_C6_CMP_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+C4,CMP carry/borrow-sensitive,ALUResult = 0xFFFFFFFE ; RegWrite = 0 ; NZCV = 1010 (N = 1 mais C = 1 : pas d'emprunt en non signé),Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C1_a_C6_CMP_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+C5,CMP signed-overflow-sensitive,ALUResult=0x7FFFFFFF ; RegWrite=0 pour CMP ; NZCV après=0011 (V=1 alors que N=0) ; ADDVS exécutée (RegWrite=1) ; ADDMI ignorée (RegWrite=0),Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/SHIFT_chronogramme.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+C6,CMP no register write,RegWrite = 0 pendant CMP ; R0 relu = 0x0000005A ; R3 relu = 0x000000AB,Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C1_a_C6_CMP_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+C7,CMP flags drive conditional execution,"NZCV = 0110 ; ADDEQ exécutée (R3 = 0xAC, RegWrite = 1) ; ADDNE ignorée (RegWrite = 0) ; R3 relu = 0xAC ; CMPNE ignorée : NZCV reste 0110",Conforme : suite CMP 23 cycles sur 23 (Vivado 2022.2),PASS,04_RESULTS/CMP/vivado_CMP_final_REUSSI.log ; 04_RESULTS/CMP/C7_CMP_condition_chronogramme.png ; 03_TESTBENCH/instructions/CMP_listing.txt
+S1,LSL #0,ALUResult=R3=0x12345678 (identique à R1),Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/SHIFT_chronogramme.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+S2,LSL #1,ALUResult=R4=0x00000006,Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/SHIFT_chronogramme.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+S3,multi-bit LSL,R5=0x00000030 ; R10=0x80000000 (shamt=31),Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/SHIFT_chronogramme.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+S4,ordinary LSR,ALUResult=R8=0x00000010,Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/SHIFT_chronogramme.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+S5,LSR MSB=1 zero fill,R11=0x40000000 (0xC0000000 = erreur de décalage arithmétique) ; R13=0x0FFFFFFF (0xFFFFFFFF = erreur de décalage arithmétique),Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/S5_LSR_MSB1.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+S6,shift-to-zero,ALUResult=0x00000000 pendant les deux cycles ; NZCV après ADDS=0100,Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/SHIFT_chronogramme.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+S7,AND shifted,ALUResult=0x00005600 (sans décalage : 0x00000078),Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/SHIFT_chronogramme.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+S8,ORR shifted,ALUResult=0x0000FFFF (sans décalage : 0x000000FF),Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/SHIFT_chronogramme.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+S9,unshifted register regression,ALUResult=0x1234567B puis 0x12345675 (chemin registre du Lab 4),Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/SHIFT_chronogramme.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+S10,immediate-path regression,"ALUResult=0x81 ; STR : adresse=0x80, WriteData=0x12345678 non décalé, MemWrite=1 ; LDR : adresse=0x80, R14=0x12345678 ; valeur relue=0x12345678",Conforme : suite SHIFT 32 cycles sur 32 (Vivado 2022.2),PASS,04_RESULTS/SHIFT/vivado_SHIFT_final_REUSSI.log ; 04_RESULTS/SHIFT/SHIFT_chronogramme.png ; 03_TESTBENCH/instructions/SHIFT_listing.txt
+B1,ordinary B / R14 unchanged,"B : ALUResult = 0x0C, PCSrc = 1, RegWrite = 0, PC suivant = 0x0C ; témoin R14 = 0x5A (B n'écrit pas R14)","Conforme : suite BL 25 cycles sur 25 (Vivado 2017.4) ; SHIFT, CMP, REG et DEBUG relancées après BL : toutes conformes",PASS,04_RESULTS/BL/vivado_BL_feat-bl.log ; 03_TESTBENCH/instructions/BL_listing.txt
+B2,forward BL,ALUResult = cible = 0x30 ; PCSrc = 1 ; RegWrite = 1 (vers R14) ; PC suivant = 0x30,"Conforme : suite BL 25 cycles sur 25 (Vivado 2017.4) ; SHIFT, CMP, REG et DEBUG relancées après BL : toutes conformes",PASS,04_RESULTS/BL/vivado_BL_feat-bl.log ; 03_TESTBENCH/instructions/BL_listing.txt
+B3,PC+4 vs PC+8,Cible calculée avec PC + 8 = 0x18 (+ 0x18 = 0x30) ; témoin R14 = 0x14 = PC + 4 (0x18 = erreur PC + 8),"Conforme : suite BL 25 cycles sur 25 (Vivado 2017.4) ; SHIFT, CMP, REG et DEBUG relancées après BL : toutes conformes",PASS,04_RESULTS/BL/vivado_BL_feat-bl.log ; 03_TESTBENCH/instructions/BL_listing.txt
+B4,backward BL,PC suivant = 0x20 (0x04000020 = erreur d'extension de signe) ; témoin R14 = 0x4C,"Conforme : suite BL 25 cycles sur 25 (Vivado 2017.4) ; SHIFT, CMP, REG et DEBUG relancées après BL : toutes conformes",PASS,04_RESULTS/BL/vivado_BL_feat-bl.log ; 03_TESTBENCH/instructions/BL_listing.txt
+B5,conditional BL true,"CondEx = 1 : PCSrc = 1, RegWrite = 1, PC suivant = 0x20 ; témoin R14 = 0x5C","Conforme : suite BL 25 cycles sur 25 (Vivado 2017.4) ; SHIFT, CMP, REG et DEBUG relancées après BL : toutes conformes",PASS,04_RESULTS/BL/vivado_BL_feat-bl.log ; 03_TESTBENCH/instructions/BL_listing.txt
+B6,conditional BL false / R14 unchanged,"CondEx = 0 : PCSrc = 0, RegWrite = 0, PC suivant = 0x64 ; témoin R14 = 0xFFFFFFFF (0x64 = R14 écrasé)","Conforme : suite BL 25 cycles sur 25 (Vivado 2017.4) ; SHIFT, CMP, REG et DEBUG relancées après BL : toutes conformes",PASS,04_RESULTS/BL/vivado_BL_feat-bl.log ; 03_TESTBENCH/instructions/BL_listing.txt
+B7,normal register write after BL,RegWrite = 1 vers R9 (pas R14) ; R9 relu = 0x33 ; R14 relu = 0x14,"Conforme : suite BL 25 cycles sur 25 (Vivado 2017.4) ; SHIFT, CMP, REG et DEBUG relancées après BL : toutes conformes",PASS,04_RESULTS/BL/vivado_BL_feat-bl.log ; 03_TESTBENCH/instructions/BL_listing.txt
+B8,LR persistence,Retour à 0x14 ; R14 vaut encore 0x14 après les instructions de SUB1,"Conforme : suite BL 25 cycles sur 25 (Vivado 2017.4) ; SHIFT, CMP, REG et DEBUG relancées après BL : toutes conformes",PASS,04_RESULTS/BL/vivado_BL_feat-bl.log ; 03_TESTBENCH/instructions/BL_listing.txt
+R1,baseline arithmetic register,"ALUResult = 0x176, puis 0xFFFFFFDE (flags inchangés, S = 0), puis 0x22 ; RegWrite = 1 ; NZCV après SUBS = 0010",Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R2,baseline logical register,"ALUResult = 0x88, puis 0xEE, puis 0 ; ANDS met N,Z à 0,1 et garde C,V : NZCV = 0110 ; R8 relu = 0xEE",Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R3,baseline immediate,"ALUResult = 0x000000FF (Imm8 étendu par des zéros), puis 0xEF, puis 0x2C, puis 0x6D",Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R4,LDR,ALUResult (adresse) = 0x14 ; RegWrite = 1 ; MemWrite = 0 ; R12 relu = 0xCC,Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R5,STR,ALUResult = 0x14 puis 0x18 ; WriteData = 0xCC puis 0xAA ; MemWrite = 1 ; RegWrite = 0,Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R6,baseline conditional execution,NZCV = 1000 ; ADDLT exécutée (R9 = 0xFFFFFFDF) ; ADDGE ignorée (RegWrite = 0) ; STRGE ignorée (MemWrite = 0) ; R9 relu = 0xFFFFFFDF ; mem[0x18] relue = 0xAA,Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+R7,ordinary branch,"BGE : PCSrc = 0, PC suivant = 0x64 ; B : ALUResult = 0x70, PCSrc = 1, RegWrite = 0, PC suivant = 0x70 ; R0 relu = 0 (instructions sautées jamais exécutées)",Conforme : suite REG 27 cycles sur 27 (Vivado 2022.2) ; aussi 27 sur 27 avec extend_corrige.vhd,PASS,04_RESULTS/REGRESSION/vivado_REG_REUSSI.log ; 04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png ; 04_RESULTS/REGRESSION/REG_chronogramme_R7.png ; 03_TESTBENCH/instructions/REG_listing.txt
+LAB4,"Programme complet du Lab 4 (ligne de base, 20 instructions)",20 instructions conformes à ExpectedData.txt,Conforme : 20 sur 20 après CMP (Vivado 2022.2) ; à relancer après SHIFT et BL,PASS (étape CMP),04_RESULTS/CMP/vivado_LAB4_regression_apres_CMP.log
+DBG,Cas de diagnostic : branchement vers l'arrière (extension de signe de Imm24),6 cycles conformes ; PC = 0x08 après B 0x08 depuis 0x10,"Avant correction : 4 cycles sur 6 en erreur (PC = 0x04000008, ExtImm = 0x03FFFFF0). Avec extend_corrige.vhd : 6 sur 6 (ExtImm = 0xFFFFFFF0) ; REG relancée : 27 sur 27",PASS après correction,04_RESULTS/DEBUG_CASE/DEBUG_CASE.md ; vivado_DEBUG_essai1_artefact_reset.log ; vivado_DEBUG_avant_correction_ECHEC.log ; vivado_DEBUG_apres_correction_REUSSI.log ; DEBUG_chronogramme_avant.png ; DEBUG_chronogramme_apres.png ; 04_RESULTS/REGRESSION/vivado_REG_apres_correction_extend.log

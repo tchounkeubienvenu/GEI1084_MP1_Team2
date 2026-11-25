@@ -29,6 +29,7 @@ architecture struct of top_lab4 is
   component maindec
     port(Op:             in  STD_LOGIC_VECTOR(1 downto 0);
          Funct5, Funct0: in  STD_LOGIC;
+         L:              in  STD_LOGIC;
          Branch:         out STD_LOGIC;
          MemtoReg:       out STD_LOGIC;
          MemW:           out STD_LOGIC;
@@ -36,7 +37,8 @@ architecture struct of top_lab4 is
          ImmSrc:         out STD_LOGIC_VECTOR(1 downto 0);
          RegW:           out STD_LOGIC;
          RegSrc:         out STD_LOGIC_VECTOR(1 downto 0);
-         ALUOp:          out STD_LOGIC);
+         ALUOp:          out STD_LOGIC;
+         Link:           out STD_LOGIC);
   end component;
   component aludec
     port(ALUOp:      in  STD_LOGIC;
@@ -74,6 +76,7 @@ architecture struct of top_lab4 is
          ImmSrc:      in  STD_LOGIC_VECTOR(1 downto 0);
          RegWrite:    in  STD_LOGIC;
          RegSrc:      in  STD_LOGIC_VECTOR(1 downto 0);
+         Link:        in  STD_LOGIC;
          PC:          out STD_LOGIC_VECTOR(31 downto 0);
          ALUFlags:    out STD_LOGIC_VECTOR(3 downto 0);
          PCPlus8:     out STD_LOGIC_VECTOR(31 downto 0);
@@ -90,13 +93,14 @@ architecture struct of top_lab4 is
   signal ALUFlags_i:                                        STD_LOGIC_VECTOR(3 downto 0);
   signal PCSrc_i, RegWrite_i, MemWrite_i:                   STD_LOGIC;
   signal NoWrite:                                           STD_LOGIC;   -- MP1 : CMP
+  signal Link: STD_LOGIC;
 begin
   -- 1) memoire d'instructions : l'adresse est le PC
   im: imem generic map(FICHIER_INSTR) port map(PC_i, Instr_i);
 
   -- 2) decodeurs du Lab 3 : Op = Instr(27:26), Funct = Instr(25:20), Rd = Instr(15:12)
-  md: maindec port map(Instr_i(27 downto 26), Instr_i(25), Instr_i(20),
-                       Branch, MemtoReg, MemW, ALUSrc, ImmSrc, RegW, RegSrc, ALUOp);
+  md: maindec port map(Instr_i(27 downto 26), Instr_i(25), Instr_i(20), Instr_i(24),
+                       Branch, MemtoReg, MemW, ALUSrc, ImmSrc, RegW, RegSrc, ALUOp, Link);
   ad: aludec  port map(ALUOp, Instr_i(24 downto 20), ALUControl, FlagW_i, NoWrite);
   pl: pclogic port map(Instr_i(15 downto 12), Branch, RegW, PCS);
 
@@ -106,7 +110,7 @@ begin
 
   -- 4) datapath avec le chemin du PC
   dp: datapath port map(CLK, Reset, Instr_i, PCSrc_i, MemtoReg, MemWrite_i, ALUControl, ALUSrc,
-                        ImmSrc, RegWrite_i, RegSrc,
+                        ImmSrc, RegWrite_i, RegSrc, Link,
                         PC_i, ALUFlags_i, PCPlus8, SrcA, SrcB, ALUResult, Result, WriteData);
 
   -- sorties d'observation

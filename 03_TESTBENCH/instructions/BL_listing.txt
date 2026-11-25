@@ -1,0 +1,31 @@
+Suite BL - programme et resultats attendus (modele de reference)
+Adr   Code      ID    Assembleur                                                              ALUResult NZCV avant RW
+0000  E287E05A  --    ADD   R14, R7, #0x5A ; R14 = 0x5A                                       0000005A  0000       1
+0004  EA000000  B1    B     0x0C           ; B normal, RegWrite = 0                           0000000C  0000       0
+0008  E28710EE  --    ADD   R1, R7, #0xEE  ; sautee                                           (non executee)
+000C  E28E5000  B1    ADD   R5, R14, #0    ; temoin : R14 = 0x5A, B ne l'a pas touche         0000005A  0000       1
+0010  EB000006  B2    BL    SUB1 (0x30)    ; R14 <- 0x14                                      00000030  0000       1
+0014  E28E6000  B8    ADD   R6, R14, #0    ; retour de SUB1 : R14 = 0x14                      00000014  0000       1
+0018  EA00000A  --    B     0x48           ; on passe les sous-programmes                     00000048  0000       0
+001C  E28710EE  --    ADD   R1, R7, #0xEE  ; jamais execute                                   (non executee)
+0020  E28EA000  B45   SUB2: ADD R10, R14, #0 ; temoin : 0x4C apres B4, 0x5C apres B5          0000004C  0000       1
+0024  E28EF000  B45         ADD R15, R14, #0 ; retour                                         0000004C  0000       1
+0028  E28710EE  --    ADD   R1, R7, #0xEE  ; jamais execute                                   (non executee)
+002C  E28710EE  --    ADD   R1, R7, #0xEE  ; jamais execute                                   (non executee)
+0030  E28E8000  B3    SUB1: ADD R8, R14, #0  ; temoin : 0x14 = PC+4 du BL (PC+8 donnerait 0x18)  00000014  0000       1
+0034  E2879033  B7          ADD R9, R7, #0x33 ; ecriture normale apres BL                     00000033  0000       1
+0038  E289B000  B7          ADD R11, R9, #0  ; temoin : R9 = 0x33                             00000033  0000       1
+003C  E28EC000  B7          ADD R12, R14, #0 ; temoin : R14 = 0x14, pas ecrase                00000014  0000       1
+0040  E28EF000  B8          ADD R15, R14, #0 ; retour a 0x14                                  00000014  0000       1
+0044  E28710EE  --    ADD   R1, R7, #0xEE  ; jamais execute                                   (non executee)
+0048  EBFFFFF4  B4    BL    SUB2 (0x20)    ; vers l'arriere, Imm24 = 0xFFFFF4 ; R14 <- 0x4C   00000020  0000       1
+004C  E2871007  --    ADD   R1, R7, #7                                                        00000007  0000       1
+0050  E2872007  --    ADD   R2, R7, #7                                                        00000007  0000       1
+0054  E1510002  --    CMP   R1, R2         ; Z = 1                                            00000000  0000       0
+0058  0BFFFFF0  B5    BLEQ  SUB2 (0x20)    ; condition vraie : saut, R14 <- 0x5C              00000020  0110       1
+005C  E247E001  B6    SUB   R14, R7, #1    ; R14 = 0xFFFFFFFF                                 FFFFFFFF  0110       1
+0060  1BFFFFEE  B6    BLNE  SUB2 (0x20)    ; condition fausse : PC+4, R14 garde 0xFFFFFFFF    00000020  0110       0
+0064  E28E3000  B6    ADD   R3, R14, #0    ; temoin : 0xFFFFFFFF (pas 0x64)                   FFFFFFFF  0110       1
+0068  EAFFFFFE  --    B     .              ; fin, boucle sur place                            00000068  0110       0
+Ordre d'execution (PC par cycle) : 00 04 0C 10 30 34 38 3C 40 14 18 48 20 24 4C 50 54 58 20 24 5C 60 64 68 68
+Registres a la fin : R0=0 R1=7 R2=7 R3=FFFFFFFF R4=0 R5=5A R6=14 R7=0 R8=14 R9=33 R10=5C R11=33 R12=14 R13=0 R14=FFFFFFFF

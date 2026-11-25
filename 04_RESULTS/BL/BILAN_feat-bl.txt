@@ -1,0 +1,7 @@
+tb_bl : REUSSIE
+tb_shift : REUSSIE
+tb_cmp : REUSSIE
+tb_reg : REUSSIE
+tb_debug : REUSSIE
+tb_top_lab4 : NON LANCEE (erreur de compilation ou d'elaboration, voir la console Tcl)
+E3 (echec attendu) -> tb_bl : ECHEC (voir vivado_E3_defaut_B6_ECHEC.log)
