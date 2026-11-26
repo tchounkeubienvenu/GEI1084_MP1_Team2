@@ -1,12 +1,12 @@
 # 3. Ajout de l'instruction CMP
 
-Cette section présente la première extension, l'instruction CMP, ajoutée pendant la Tâche2.
+Dans cette section, nous présentons la première extension, l'instruction CMP, ajoutée pendant la Tâche2.
 
 ## 3.1 Ce que CMP doit faire
 
 L'instruction CMP compare deux opérandes. Pour cela, elle calcule la différence Rn − Src2, met à jour les quatre indicateurs N, Z, C et V, puis jette le résultat. Aucun registre n'est donc écrit. Comme toute instruction ARM, CMP respecte aussi sa condition : si la condition est fausse, rien ne change, pas même les indicateurs.
 
-Le guide impose le codage du cours : une instruction de traitement de données avec Funct(4 downto 1) = 1010 et S = 1. Par exemple, `CMP R1, R2` s'écrit 0xE1510002. Le champ Rd vaut 0, car il n'est pas utilisé.
+Le guide nous impose le codage du cours : une instruction de traitement de données avec Funct(4 downto 1) = 1010 et S = 1. Par exemple, `CMP R1, R2` s'écrit 0xE1510002. Le champ Rd vaut 0, car il n'est pas utilisé.
 
 ## 3.2 Ce que faisait le processeur du Lab 4
 
@@ -22,7 +22,7 @@ Par conséquent, trois choses étaient fausses. D'abord, le processeur faisait u
 
 3. Pourquoi faut-il supprimer l'écriture dans le banc de registres ? Parce que la différence n'est pas un résultat architectural de CMP. En effet, si elle était écrite, le registre désigné par le champ Rd (R0 en pratique) serait écrasé, alors que le programme ne l'a pas demandé. Le test C6 vérifie ce point.
 
-4. Quelle information de contrôle doit différer d'un SUB ordinaire ? Un SUBS et un CMP produisent les mêmes signaux ALUControl = 01 et FlagW = 11. La seule différence est donc l'écriture du résultat. C'est pourquoi nous avons ajouté un signal NoWrite, produit par le décodeur ALU, qui vaut 1 pour CMP et 0 pour toutes les autres instructions. La logique conditionnelle s'en sert ensuite pour bloquer RegWrite. C'est la solution de l'exemple 7.2 du manuel de Harris et Harris (section 7.3.3, figure 7.16 et tableau 7.4, pages 402 à 404).
+4. Quelle information de contrôle doit différer d'un SUB ordinaire ? Un SUBS et un CMP produisent les mêmes signaux ALUControl = 01 et FlagW = 11. La seule différence est donc l'écriture du résultat. C'est pourquoi nous avons ajouté un signal NoWrite, produit par le décodeur ALU, qui vaut 1 pour CMP et 0 pour toutes les autres instructions. La logique conditionnelle s'en sert ensuite pour bloquer RegWrite.
 
 5. Que deviennent les indicateurs si la condition est fausse ? Ils ne changent pas. En effet, la logique conditionnelle du Lab 4 calcule déjà FlagWrite = FlagW · CondEx. Si CondEx = 0, alors FlagWrite = 00 et les registres des indicateurs gardent leur valeur. CMP profite ainsi de ce mécanisme sans aucun changement. Le dernier cas du test C7 (CMPNE avec Z = 1) le montre : les indicateurs restent à 0110.
 

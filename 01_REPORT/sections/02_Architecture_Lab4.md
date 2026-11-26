@@ -1,6 +1,6 @@
 # 2. Architecture du Lab 4
 
-Cette section décrit le processeur tel qu'il était à la fin du Lab 4, avant les trois extensions.
+Dans cette section, nous décrivons le processeur tel qu'il était à la fin du Lab 4, avant les trois extensions.
 
 ## 2.1 Vue d'ensemble
 

@@ -1,16 +1,16 @@
 # 1. Contexte et objectifs
 
-Ce rapport présente le travail de l'équipe 2 pour le mini-projet 1 du cours GEI1084.
+Notre rapport présente le travail ce notre équipe 2 pour le mini-projet 1 du cours GEI1084.
 
 ## 1.1 Le point de départ
 
 Ce mini-projet est la suite directe du laboratoire 4, que nous appelons « Lab 4 » dans ce rapport. Au Lab 4, nous avons en effet réalisé et validé un processeur ARM monocycle. Ce processeur exécute les instructions ADD, SUB, AND, ORR, LDR, STR et B, avec l'exécution conditionnelle. Il est décrit à la section 2.
 
-Le guide demande de faire évoluer ce processeur sans le remplacer. Nous sommes donc partis de notre propre code du Lab 4, que nous avons gardé intact dans le dossier `02_HDL/baseline_lab4/`. Ainsi, toutes les modifications sont faites dans une copie, le dossier `02_HDL/final_design/`.
+Le guide nous demande de faire évoluer ce processeur sans le remplacer. Nous sommes donc partis de notre propre code du Lab 4, que nous avons gardé intact dans le dossier `02_HDL/baseline_lab4/`. Ainsi, toutes les modifications sont faites dans une copie, le dossier `02_HDL/final_design/`.
 
 ## 1.2 Ce qu'il fallait ajouter
 
-Le mini-projet demande trois extensions :
+Le mini-projet nous demande trois extensions :
 
 - l'instruction CMP, qui compare deux valeurs et met à jour les indicateurs, sans écrire de registre ;
 - un deuxième opérande registre décalé, vers la gauche (LSL) ou vers la droite (LSR), pour les instructions ADD, SUB, AND et ORR ;
