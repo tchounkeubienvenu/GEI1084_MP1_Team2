@@ -2,141 +2,54 @@
 
 ## 4.1 Ce que le décalage doit faire
 
-Les instructions ADD, SUB, AND et ORR utilisent maintenant un deuxième opérande qui peut être décalé. Les deux types de décalage ajoutés sont `Rm, LSL #shamt` et `Rm, LSR #shamt`.
-
-Le décalage sert uniquement à modifier la valeur envoyée à l'ALU. La valeur contenue dans le registre Rm reste la même. Le décaleur ne modifie pas non plus les indicateurs du processeur.
-
-Selon le guide, nous devons respecter les conditions suivantes : Rm = Instr(3:0), shamt = Instr(11:7), et le décalage doit être immédiat (bit 4 = 0). La quantité de décalage peut aller de 0 à 31. Seuls les décalages LSL et LSR sont demandés.
-
-Par exemple, l'instruction `ADD R4, R7, R2, LSL #1` correspond au code 0xE0874082.
+Les instructions ADD, SUB, AND et ORR acceptent maintenant un deuxième opérande décalé, sous les formes `Rm, LSL #shamt` et `Rm, LSR #shamt`. Le décalage modifie seulement la valeur envoyée à l'ALU : le registre Rm garde son contenu, et le décaleur ne touche pas aux indicateurs. Le guide fixe le codage : Rm = Instr(3:0), shamt = Instr(11:7), et le décalage est immédiat (bit 4 = 0). Par exemple, l'instruction `ADD R4, R7, R2, LSL #1` a le code 0xE0874082.
 
 | Bits | Champ | Rôle |
 |---|---|---|
 | 11:7 | shamt | Quantité de décalage, de 0 à 31 |
 | 6:5 | sh | Type : 00 = LSL, 01 = LSR (10 = ASR et 11 = ROR sont hors portée) |
-| 4 | — | 0 = décalage immédiat ; 1 = décalage par registre (hors portée) |
+| 4 | bit 4 | 0 = décalage immédiat ; 1 = décalage par registre (hors portée) |
 | 3:0 | Rm | Registre à décaler |
 
 ## 4.2 Ce que faisait le processeur avant l'ajout du décalage
 
-Dans le processeur réalisé à la Tâche 2, après l'ajout de CMP, le signal RD2 était envoyé directement au multiplexeur ALUSrc. Le processeur ne tenait donc pas compte des bits 11:4 des instructions registre.
-
-Par exemple, l'instruction `ADD R4, R7, R2, LSL #1` était exécutée comme une simple instruction `ADD R4, R7, R2`. Le résultat obtenu était donc 3 au lieu de 6.
-
-Nous avons lancé la suite de tests SHIFT dans Vivado 2022.2 avec cette ancienne version du processeur : elle échoue sur 27 cycles sur 32, exactement comme le prévoyait le modèle de référence.
-
-Les erreurs commencent dès la construction de la constante 0x12345678, puisque cette opération utilise elle-même le décalage LSL #8.
-
-Cette simulation permet donc de montrer le comportement du processeur avant la modification, comme nous l'avons fait précédemment pour CMP (preuve : `04_RESULTS/SHIFT/simulation_SHIFT_sur_CMP_ECHEC.log`).
+Après l'ajout de CMP, le signal RD2 allait directement au multiplexeur ALUSrc, et le processeur ignorait donc les bits 11:4 des instructions registre. Ainsi, `ADD R4, R7, R2, LSL #1` s'exécutait comme `ADD R4, R7, R2` et donnait 3, alors que le résultat attendu est 6. Nous avons lancé la suite SHIFT dans Vivado 2022.2 sur cette version : elle échoue sur 27 cycles sur 32, comme le prévoyait le modèle de référence (`04_RESULTS/SHIFT/simulation_SHIFT_sur_CMP_ECHEC.log`). Les erreurs commencent dès la construction de la constante 0x12345678, puisque cette construction utilise elle-même LSL #8.
 
 ## 4.3 Réponses aux questions du guide (§7.3)
 
-**1. Où le décaleur est-il inséré ?**
+1. Où le décaleur est-il inséré ? Entre la sortie RD2 du banc de registres et l'entrée d0 du multiplexeur ALUSrc. Le chemin devient RD2 → décaleur → multiplexeur ALUSrc → entrée B de l'ALU. C'est le seul chemin modifié dans `datapath.vhd`.
 
-Le décaleur est placé entre la sortie RD2 du banc de registres et l'entrée d0 du multiplexeur ALUSrc.
+2. Pourquoi cet emplacement est-il préférable ? Parce que seul l'opérande registre y passe. Placé après le multiplexeur, le décaleur aurait aussi reçu ExtImm, et il aurait fallu un signal de contrôle pour ne pas décaler cette valeur. Avec notre choix, le décodeur principal, le décodeur ALU et la logique conditionnelle restent inchangés.
 
-Le chemin devient donc :
+3. Comment le chemin immédiat est-il préservé ? ExtImm reste relié à l'entrée d1 du multiplexeur et ne passe pas par le décaleur. Pour les instructions immédiates, LDR, STR et B, ALUSrc vaut 1 et ExtImm va directement à l'ALU, comme au Lab 4. Le test S10 le vérifie avec des instructions dont les bits 11:4 ressemblent à un champ de décalage.
 
-RD2 → décaleur → mux ALUSrc → entrée B de l'ALU.
+4. Quels bits donnent Rm ? Les bits Instr(3:0). Ils donnaient déjà l'adresse RA2 au Lab 4 quand RegSrc(1) = 0 ; cette partie n'a donc pas changé.
 
-Dans `datapath.vhd`, c'est le seul chemin que nous avons modifié.
+5. Quels bits donnent shamt ? Les cinq bits Instr(11:7), ce qui permet une quantité de 0 à 31.
 
-**2. Pourquoi cet emplacement est-il préférable ?**
+6. Quel champ permet de distinguer LSL de LSR ? Les bits Instr(6:5) : 00 pour LSL et 01 pour LSR.
 
-Nous avons choisi cet emplacement parce que c'est à cet endroit que passe l'opérande provenant du registre.
+7. Que doit produire LSL #0 ? L'opérande inchangé. La compatibilité avec le Lab 4 en dépend, car une instruction registre ordinaire a Instr(11:4) = 0, c'est-à-dire LSL #0. Nous avons vérifié que les neuf instructions registre du programme du Lab 4 ont toutes ce champ à 0.
 
-Si nous avions placé le décaleur après le multiplexeur, il aurait également reçu ExtImm. Il aurait alors fallu ajouter un signal de contrôle pour éviter de décaler cette valeur.
+8. Comment garantir un LSR logique ? Le décaleur convertit d'abord RD2 en `unsigned`, puis appelle la fonction `shift_right` de `numeric_std` : des zéros entrent alors à gauche. Avec le type `signed`, le bit de signe serait recopié. Le test S5 le vérifie sur deux valeurs : 0x80000000 LSR #1 doit donner 0x40000000 (une copie du signe donnerait 0xC0000000), et 0xFFFFFFFF LSR #4 doit donner 0x0FFFFFFF.
 
-Avec notre choix, aucun signal supplémentaire venant du décodeur n'est nécessaire. Lorsque ALUSrc = 1, le multiplexeur sélectionne simplement ExtImm au lieu de la sortie du décaleur.
+9. Pourquoi le décaleur ne doit-il pas produire de carry ? En ARM, un opérande décalé peut fournir le bit C à certaines instructions logiques quand S = 1. Le guide exclut cette fonction (§1.4). Dans notre processeur, AND et ORR ne mettent d'ailleurs pas C à jour (FlagW = S & 0), et pour ADD, SUB et CMP les indicateurs C et V viennent de l'additionneur.
 
-Le décodeur principal, le décodeur ALU et la logique conditionnelle restent donc inchangés.
-
-**3. Comment le chemin immédiat est-il préservé ?**
-
-Le signal ExtImm reste connecté à l'entrée d1 du multiplexeur. Il ne passe pas par le décaleur.
-
-Pour les instructions immédiates, LDR, STR et B, le décodeur principal met ALUSrc = 1. Le multiplexeur envoie donc directement ExtImm à l'ALU, comme dans le Lab 4.
-
-Le test S10 permet de vérifier que ce fonctionnement est toujours correct, même avec des instructions dont les bits 11:4 ressemblent à un champ de décalage.
-
-**4. Quels bits donnent Rm ?**
-
-Le registre Rm est déterminé par les bits Instr(3:0).
-
-Ces bits étaient déjà utilisés pour sélectionner l'adresse RA2 dans le Lab 4 lorsque RegSrc(1) = 0. Nous n'avons donc pas eu besoin de modifier cette partie.
-
-**5. Quels bits donnent shamt ?**
-
-La quantité de décalage est donnée par les bits Instr(11:7).
-
-Il s'agit de cinq bits, ce qui permet d'avoir une quantité de décalage comprise entre 0 et 31.
-
-**6. Quel champ permet de distinguer LSL de LSR ?**
-
-Le type de décalage est déterminé par les bits Instr(6:5).
-
-- `00` correspond à LSL.
-- `01` correspond à LSR.
-
-**7. Que doit produire LSL #0 ?**
-
-Avec LSL #0, la valeur de l'opérande ne doit pas changer.
-
-C'est important pour conserver la compatibilité avec le Lab 4. En effet, une instruction registre normale possède Instr(11:4) = 0, ce qui correspond à LSL #0.
-
-Nous avons vérifié que les neuf instructions registre utilisées dans le programme du Lab 4 possèdent toutes ce champ à 0.
-
-**8. Comment garantir un LSR logique ?**
-
-Pour réaliser un décalage LSR, le décaleur convertit d'abord RD2 en type `unsigned`, puis utilise la fonction `shift_right` de la bibliothèque `numeric_std`.
-
-Cette conversion est importante parce qu'avec le type `unsigned`, des zéros entrent à gauche pendant le décalage. Avec le type `signed`, le bit de signe serait recopié, ce qui donnerait un résultat différent.
-
-Le test S5 permet de vérifier ce fonctionnement avec deux exemples :
-
-- 0x80000000 LSR #1 doit donner 0x40000000 et non 0xC0000000.
-- 0xFFFFFFFF LSR #4 doit donner 0x0FFFFFFF et non 0xFFFFFFFF.
-
-**9. Pourquoi le décaleur ne doit-il pas produire de carry ?**
-
-Dans le fonctionnement ARM, un opérande décalé peut aussi produire un bit C. Ce bit correspond au dernier bit qui sort du registre pendant le décalage, notamment pour certaines instructions logiques avec S = 1.
-
-Cependant, cette fonctionnalité n'est pas demandée dans le guide (§1.4).
-
-Dans notre processeur, l'ALU ne produit déjà aucun indicateur C pour les instructions AND et ORR (FlagW = S & 0). Les indicateurs C et V sont uniquement mis à jour par ADD, SUB et CMP.
-
-Dans ces trois cas, les indicateurs proviennent de l'additionneur et non du décaleur.
-
-Il n'est donc pas nécessaire d'ajouter un carry au décaleur pour respecter le fonctionnement demandé.
-
-**10. Quelles fonctions du Lab 4 faut-il retester ?**
-
-Après l'ajout du décaleur, nous devons vérifier toutes les fonctions qui utilisent l'entrée B de l'ALU ou le signal RD2.
-
-Les tests à refaire sont les suivants :
-
-- Les instructions registre sans décalage (S9).
-- Les instructions immédiates (S10).
-- Les instructions LDR et STR, puisque STR doit toujours stocker la valeur originale de RD2 (S10).
-- Le programme complet du Lab 4.
-
-Nous devons également relancer les tests CMP, car cette instruction utilise le même chemin registre.
+10. Quelles fonctions du Lab 4 faut-il retester ? Toutes celles qui utilisent l'entrée B de l'ALU ou le signal RD2 : les instructions registre sans décalage (S9), les instructions immédiates (S10), LDR et STR (S10), puisque STR doit toujours stocker la valeur d'origine de RD2, et enfin le programme complet du Lab 4. La suite CMP est relancée aussi, car CMP passe par le même chemin registre.
 
 ## 4.4 Modules touchés
 
 | Module | Changement | Pourquoi |
 |---|---|---|
 | shifter.vhd | Nouveau bloc combinatoire : LSL, LSR, sinon opérande inchangé | Produire Rm décalé |
-| datapath.vhd | Nouveau signal ShiftedRD2 ; l'entrée d0 du mux ALUSrc reçoit ShiftedRD2 au lieu de RD2 | Insérer le décaleur sur le seul chemin registre |
+| datapath.vhd | Nouveau signal ShiftedRD2, relié à l'entrée d0 du mux ALUSrc (qui recevait RD2) | Insérer le décaleur sur le seul chemin registre |
 | Autres modules | Aucun changement (décodeurs, condlogic, PC logic, ALU, banc de registres, Extend, mémoires, top_lab4) | Le décaleur est commandé directement par les champs de l'instruction |
 
-Le signal `WriteData`, utilisé pour transmettre la donnée à stocker avec STR, reste connecté à RD2 avant le décaleur.
-
-Cela signifie que STR utilise toujours la valeur originale du registre Rd pour effectuer le stockage, même si les bits 11:4 ressemblent à un champ de décalage.
+Le signal `WriteData`, qui porte la donnée à stocker par STR, reste relié à RD2 avant le décaleur. STR stocke donc toujours la valeur d'origine du registre Rd, même si ses bits 11:4 ressemblent à un champ de décalage.
 
 ## 4.5 Extraits HDL
 
-**Décaleur (shifter.vhd) :**
+Le décaleur (`shifter.vhd`) :
 
 ```vhdl
 if RegSh = '0' and Sh = "00" then
@@ -148,28 +61,18 @@ else
 end if;
 ```
 
-**Insertion dans le datapath (datapath.vhd) :**
+Son insertion dans le chemin de données (`datapath.vhd`) :
 
 ```vhdl
 dec:     shifter port map(WriteData_i, Instr(6 downto 5), Instr(11 downto 7), Instr(4), ShiftedRD2);
 srcbmux: mux2 generic map(32) port map(ShiftedRD2, ExtImm, ALUSrc, SrcB_i);
 ```
 
-Dans le décaleur, le cas `else` permet de gérer les autres types de décalage, comme ASR, ROR et le décalage par registre.
-
-Ces fonctionnalités ne font pas partie du travail demandé et ne sont pas utilisées dans nos programmes de test. Dans ces cas, le décaleur laisse simplement passer la valeur originale de l'opérande.
+La branche `else` du décaleur couvre ASR, ROR et le décalage par registre. Ces cas sont hors portée et absents de nos programmes de test : l'opérande passe alors sans changement.
 
 ## 4.6 Programme de test
 
-Avant de lancer les simulations, nous avons calculé les résultats attendus à l'aide du modèle de référence `03_TESTBENCH/tools/isa.py`. Pour cela, nous avons utilisé la nouvelle suite `suite_shift` présente dans `gen_tests.py`.
-
-Le programme de test utilise les 32 mots disponibles dans la mémoire d'instructions. Le registre R7 n'est jamais modifié et sert de registre contenant zéro.
-
-Comme nous disposons seulement d'un immédiat de 8 bits, nous devons construire la constante 0x12345678 octet par octet avec l'instruction `ORR R1, R2, R1, LSL #8`.
-
-La constante 0x80000000 est construite en utilisant le décalage `R9 LSL #31`.
-
-Nous avons également ajouté le test C5, qui était prévu dans la suite CMP. Il a été déplacé ici parce que la construction de la constante 0x80000000 nécessite l'utilisation du décalage.
+Les résultats attendus ont été calculés avant la simulation, avec le modèle de référence `03_TESTBENCH/tools/isa.py` et la suite `suite_shift` de `gen_tests.py`. Le programme occupe les 32 mots de la mémoire d'instructions. Le registre R7 n'est jamais écrit et sert de zéro. Comme l'immédiat ne fait que 8 bits, la constante 0x12345678 est construite octet par octet avec `ORR R1, R2, R1, LSL #8`, et la constante 0x80000000 avec `R9 LSL #31`. Le test C5, prévu dans la suite CMP, se trouve ici parce qu'il a besoin de cette dernière constante.
 
 ## 4.7 Validation
 
@@ -187,43 +90,12 @@ Nous avons également ajouté le test C5, qui était prévu dans la suite CMP. I
 | S10 | ADD R13, R7, #0x81 ; STR R1, [R7, #0x80] ; LDR R14, [R7, #0x80] | 0x81 ; adresse 0x80, WriteData = 0x12345678, MemWrite = 1 ; R14 relu = 0x12345678 | Conforme| PASS|
 | C5 | CMP R10, R9 ; ADDVS ; ADDMI | 0x7FFFFFFF ; NZCV = 0011 ; ADDVS exécutée, ADDMI ignorée | Conforme|PASS |
 
-Le test C5 mérite une petite explication.
+Le test C5 calcule 0x80000000 − 1 et obtient 0x7FFFFFFF. Ce résultat est positif (N = 0), alors que le résultat signé exact, −2³¹ − 1, ne tient pas sur 32 bits : le processeur met donc V à 1. ADDVS s'exécute et ADDMI est ignorée, ce qui montre que le débordement ne se déduit pas du seul bit de signe. Le test S5, lui, vise l'erreur la plus probable du décaleur : d'après le modèle de référence, un LSR qui recopie le bit de signe, comme le ferait un ASR, fait échouer ses deux cycles.
 
-Lorsque le processeur effectue l'opération 0x80000000 − 1, le résultat obtenu est 0x7FFFFFFF.
+Dans Vivado 2022.2, la suite SHIFT donne 32 cycles sur 32 sur le nouveau processeur, alors qu'elle comptait 27 cycles en erreur sans le décaleur. Les régressions passent aussi sur le nouveau processeur : la suite CMP donne 23 cycles sur 23, et la suite REG de Blandine 27 cycles sur 27. Enfin, le programme complet du Lab 4 a été simulé sur la version intégrée, et ses 20 instructions sont vérifiées sans erreur (`04_RESULTS/REGRESSION/vivado_LAB4_integration.log`).
 
-Ce résultat est positif (N = 0), alors que le véritable résultat signé de l'opération (−2³¹ − 1) ne peut pas être représenté sur 32 bits.
-
-Le processeur positionne donc V = 1.
-
-Dans cette situation, l'instruction ADDVS est exécutée, tandis que ADDMI est ignorée. Cela permet de vérifier que le débordement ne doit pas être déterminé uniquement à partir du bit de signe.
-
-Les différents tests ont été choisis pour vérifier précisément le fonctionnement du décaleur.
-
-D'après le modèle de référence, si le décaleur recopie le bit de signe pendant un LSR, ce qui correspond à une erreur de type ASR, les deux cycles du test S5 échouent.
-
-Résultats obtenus dans Vivado 2022.2 :
-
-| Simulation | Résultat |
-|---|---|
-| Suite SHIFT sur l'ancien processeur (sans décaleur) | 32 cycles, 27 en erreur (attendu) |
-| Suite SHIFT sur le nouveau processeur | 32 cycles, 0 erreur : validation réussie |
-| Suite CMP sur le nouveau processeur (régression) | 23 cycles, 0 erreur : validation réussie |
-| Suite REG sur le nouveau processeur (régression, Blandine) | 27 cycles, 0 erreur : validation réussie |
-
-Le programme complet du Lab 4 a été simulé sur la version intégrée, sous Vivado 2022.2 : les 20 instructions sont vérifiées, sans erreur (`04_RESULTS/REGRESSION/vivado_LAB4_integration.log`). Les chemins qu'il utilise (registre sans décalage, immédiat, LDR, STR, branchement) sont aussi couverts par S9, S10, la suite CMP et la suite REG (27 sur 27).
-
-Les fichiers utilisés comme preuves sont disponibles dans les répertoires suivants :
-
-- `04_RESULTS/SHIFT/` : journaux de simulation (`simulation_SHIFT_sur_CMP_ECHEC.log`, `vivado_SHIFT_final_REUSSI.log`, `vivado_CMP_regression_apres_SHIFT.log`, `vivado_REG_regression_apres_SHIFT.log`), captures (`SHIFT_chronogramme.png`, `S5_LSR_MSB1.png`) et fichier `diff_CMP_vers_SHIFT.txt`.
-- `03_TESTBENCH/instructions/SHIFT_listing.txt` : liste des instructions utilisées pour les tests.
-- `03_TESTBENCH/expected_results/SHIFT_attendu.txt` : résultats attendus.
+Les preuves sont dans `04_RESULTS/SHIFT/` : les quatre journaux de simulation, les captures `SHIFT_chronogramme.png` et `S5_LSR_MSB1.png`, et le fichier `diff_CMP_vers_SHIFT.txt`. Le listing du programme est `03_TESTBENCH/instructions/SHIFT_listing.txt`, et ses résultats attendus sont dans `03_TESTBENCH/expected_results/SHIFT_attendu.txt`.
 
 ## 4.8 Limites connues
 
-Dans le fonctionnement ARM, l'instruction `LSR #0` correspond en réalité à un décalage de 32 positions. Le résultat devrait donc être égal à zéro.
-
-Dans notre décaleur, ce cas est traité comme un décalage nul, c'est-à-dire que la valeur reste inchangée.
-
-Cependant, ce cas ne fait pas partie du sous-ensemble demandé, puisque la quantité de décalage doit être comprise entre 0 et 31. Pour un opérande sans décalage, l'assembleur utilise LSL #0.
-
-Enfin, les fonctionnalités ASR, ROR, RRX, le décalage par registre et le carry du décaleur ne sont pas implémentés, conformément aux limites indiquées dans le guide (§1.4).
+En ARM, `LSR #0` désigne en réalité un décalage de 32 positions, dont le résultat est zéro. Notre décaleur le traite comme un décalage nul et laisse donc la valeur inchangée. Ce cas est toutefois hors du sous-ensemble demandé, où la quantité va de 0 à 31, et l'assembleur code un opérande sans décalage par LSL #0. Enfin, ASR, ROR, RRX, le décalage par registre et le carry du décaleur ne sont pas réalisés, conformément au guide (§1.4).

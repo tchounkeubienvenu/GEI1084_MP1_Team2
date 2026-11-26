@@ -45,7 +45,3 @@ L'équipe compte cinq membres. Chacun a une partie technique et un document de p
 | Olivier | Schémas d'architecture et tableau d'impact des modules | E4 |
 
 Chaque membre a aussi écrit sa propre proposition pour E7. Le travail s'est fait dans un dépôt Git. D'abord, la base du Lab 4 et CMP ont été placés dans la branche principale. Ensuite, chaque membre a travaillé sur sa propre branche, et son travail est entré dans la branche principale par une pull request. Le détail des contributions et des relectures est dans le document E2.
-
-## 1.5 Le plan du rapport
-
-La section 2 décrit le processeur du Lab 4. Les sections 3, 4 et 5 présentent CMP, le décalage et BL, et la section 6 le processeur intégré. La section 7 porte sur la vérification, la régression et un cas de diagnostic. La section 8 explique comment refaire nos simulations, la section 9 résume les documents E2 à E7, et enfin la section 10 donne nos conclusions et les limites du travail.

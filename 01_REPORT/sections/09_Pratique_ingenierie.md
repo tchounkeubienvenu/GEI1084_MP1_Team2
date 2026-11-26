@@ -6,7 +6,7 @@ Les documents complets sont dans `06_ENGINEERING_PRACTICE/`. Cette section dit, 
 
 Chaque membre a une partie technique et un document (tableau de la section 1.4). Le travail est entré dans la branche principale par six pull requests : deux pour la vérification, une pour le décalage, une pour BL, une pour la régression de la version intégrée et une pour les documents E5 et E7 de Paniol.
 
-Le problème d'intégration retenu pour E2 est le conflit Git du décalage (section 6.5). En effet, la branche du décalage était partie d'une ancienne version de la branche principale, et sa fusion a touché quatre fichiers partagés. Paniol a ensuite résolu le conflit en gardant les deux contributions. Deux captures de cette fusion sont dans `06_ENGINEERING_PRACTICE/E2_Team_Contribution/`.
+Le problème d'intégration retenu pour E2 est le conflit Git du décalage (section 6.5), que Paniol a résolu en gardant les deux contributions. Deux captures de cette fusion sont dans `06_ENGINEERING_PRACTICE/E2_Team_Contribution/`.
 
 ## 9.2 E3 : réponse à un défaut déjà publié
 
@@ -42,3 +42,4 @@ Chaque membre a écrit sa propre proposition, avant la comparaison en équipe.
 | Paniol | Mesurer le coût du décaleur sur un FPGA Artix-7 et le vérifier par un test exhaustif |
 | Owen | Ajouter au testbench un moniteur qui vérifie à chaque cycle les règles valables pour tout programme |
 | Blandine | Bloquer toute écriture tant que le reset est actif |
+| Olivier | Comparer par un script les noms des schémas à ceux du code VHDL, avant une pull request ou une étiquette |

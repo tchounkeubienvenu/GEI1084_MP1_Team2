@@ -39,8 +39,6 @@ Les autres fichiers n'ont pas changé : `condcheck.vhd`, `imem.vhd`, `dmem.vhd`,
 | Regdestination | Multiplexeur commandé par Link | Adresse d'écriture du banc de registres | Rd, ou R14 pour BL |
 | Donneeaecrire | Multiplexeur commandé par Link | Donnée d'écriture du banc de registres | Result, ou PCPlus4 pour BL |
 
-Le décalage n'a demandé aucun nouveau signal de contrôle. En effet, le décaleur est commandé directement par les bits de l'instruction : le type de décalage (bits 6 et 5), la quantité (bits 11 à 7) et le bit 4.
-
 ## 6.4 Pourquoi les trois extensions ne se gênent pas
 
 Chaque extension touche une partie différente du processeur. D'abord, CMP agit sur le décodage et sur l'écriture du résultat. Ensuite, le décalage agit sur le deuxième opérande, avant le multiplexeur ALUSrc ; l'immédiat et la donnée de STR ne passent pas par le décaleur. Enfin, BL agit autour du banc de registres, où il change la destination et la donnée à écrire.
@@ -64,7 +62,7 @@ Nous avons intégré les extensions une par une dans la branche principale. Chaq
 
 L'intégration du décalage a produit un conflit Git dans quatre fichiers partagés : le générateur de tests, les deux fichiers CSV et le journal de bord. En effet, la branche du décalage était partie d'une version de la branche principale qui ne contenait pas encore les suites de régression. Le conflit a été résolu en gardant les deux contributions, puis les suites SHIFT, CMP et REG ont été relancées. Ce problème est décrit dans le document E2.
 
-Pour BL, Owen a d'abord réuni son travail avec la branche du décalage. Un conflit est apparu dans les déclarations de signaux de `datapath.vhd`, et les signaux des deux côtés ont été gardés (section 5.9). La fusion de BL dans la branche principale s'est ensuite faite sans conflit.
+Pour BL, Owen a d'abord réuni son travail avec la branche du décalage (section 5.9). La fusion de BL dans la branche principale s'est ensuite faite sans conflit.
 
 ## 6.6 La régression de la version intégrée
 
@@ -79,4 +77,4 @@ Après la dernière fusion, nous avons relancé les six suites sur le processeur
 | DEBUG | `tb_debug` | Cas de diagnostic | 6 cycles sur 6 | `vivado_DEBUG_integration.log` |
 | Programme du Lab 4 | `tb_top_lab4` | 20 instructions | 20 sur 20 | `vivado_LAB4_integration.log` |
 
-Les journaux sont dans `04_RESULTS/REGRESSION/`. Le fichier `BILAN_integration.txt` du même dossier résume les six résultats. Enfin, les 32 tests demandés par le guide (C1 à C7, S1 à S10, B1 à B8 et R1 à R7) ont le statut PASS dans `03_TESTBENCH/expected_results/ExpectedResults.csv`.
+Les journaux sont dans `04_RESULTS/REGRESSION/`. Le fichier `BILAN_integration.txt` du même dossier résume les six résultats. Le bilan test par test est à la section 7.7.

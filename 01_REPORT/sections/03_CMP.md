@@ -59,7 +59,7 @@ Enfin, la valeur par défaut `NoWrite <= '0'`, placée en tête du processus, ga
 
 ## 3.6 Validation
 
-Les résultats attendus ont été calculés avant la simulation, avec un modèle de référence écrit à partir de la sémantique ARM (`03_TESTBENCH/tools/isa.py`). Ce modèle reproduit d'abord exactement les 20 résultats du Lab 4, ce qui confirme qu'il décrit bien notre processeur. Ensuite, le testbench `tb_mp1` compare, à chaque cycle, sept signaux : PC, ALUResult, WriteData, Flags, RegWrite, MemWrite et PCSrc.
+Les résultats attendus ont été calculés avant la simulation avec le modèle de référence `03_TESTBENCH/tools/isa.py`. Le testbench `tb_mp1` leur compare ensuite, à chaque cycle, sept signaux du processeur (méthode de la section 7.1).
 
 | Test | Situation | Attendu | Observé | Statut |
 |---|---|---|---|---|

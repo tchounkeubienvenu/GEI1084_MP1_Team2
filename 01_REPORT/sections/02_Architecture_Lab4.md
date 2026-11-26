@@ -44,15 +44,7 @@ L'exécution conditionnelle tient dans ces quatre équations. Les trois extensio
 
 ## 2.4 Les fichiers de la base
 
-La base du Lab 4 contient 19 fichiers VHDL, dans `02_HDL/baseline_lab4/`.
-
-| Rôle | Fichiers |
-|---|---|
-| Niveau supérieur | `top_lab4.vhd` |
-| Unité de contrôle | `maindec.vhd`, `aludec.vhd`, `pclogic.vhd`, `condlogic.vhd`, `condcheck.vhd` |
-| Chemin de données | `datapath.vhd`, `regfile.vhd`, `extend.vhd`, `alu32_flags.vhd`, `adder_n.vhd`, `flag_logic.vhd`, `adder.vhd` |
-| Mémoires | `imem.vhd`, `dmem.vhd` |
-| Blocs de base | `mux2.vhd`, `mux4.vhd`, `flopr.vhd`, `flopenr.vhd` |
+La base du Lab 4 contient 19 fichiers VHDL, dans `02_HDL/baseline_lab4/` : le niveau supérieur `top_lab4.vhd`, cinq fichiers pour l'unité de contrôle, sept pour le chemin de données (dont l'ALU, le banc de registres et le bloc Extend), les deux mémoires `imem.vhd` et `dmem.vhd`, et enfin quatre blocs de base (multiplexeurs et registres).
 
 ## 2.5 La validation de la base
 

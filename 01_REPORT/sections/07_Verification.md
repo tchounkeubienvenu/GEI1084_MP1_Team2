@@ -10,8 +10,6 @@ Un test n'est utile que si son résultat attendu est connu avant la simulation (
 
 Le générateur `03_TESTBENCH/tools/gen_tests.py` produit, pour chaque suite, trois fichiers : le programme binaire (`<SUITE>_instr.txt`), les attendus (`<SUITE>_attendu.txt`) et un listing lisible (`<SUITE>_listing.txt`). Chaque ligne d'attendus porte l'identifiant du test (C1, R4, etc.), qui apparaît aussi dans la console et dans le chronogramme (signal `TestID`). La traçabilité est donc la même partout : testbench, listings, `ExpectedResults.csv`, `RegressionSummary.csv`, figures et carte des preuves.
 
-Comparer le PC à chaque cycle n'est pas un détail. Le cas de diagnostic (section 7.6) montre un défaut qui laisse tous les registres corrects et que seule la comparaison du PC détecte.
-
 ## 7.2 Pourquoi la régression R1 à R7 reste valable à toutes les étapes
 
 La suite REG n'utilise que des instructions du Lab 4 : opérandes registre non décalés, immédiats, LDR, STR, conditions et branchement vers l'avant. Ses résultats attendus ne dépendent donc ni de CMP, ni du décalage, ni de BL, ni de l'extension de signe. `gen_tests.py` le vérifie automatiquement : il recalcule la suite pour les 16 combinaisons d'étapes du processeur et s'arrête si un seul attendu diffère. La même suite sert ainsi de régression après chaque extension, sans être réécrite.
@@ -38,19 +36,14 @@ Sur la figure 7.1, on voit notamment : les deux STR de R5 avec MemWrite = 1 ; le
 
 [Figure 7.1 : `04_RESULTS/REGRESSION/REG_chronogramme_R3_R7.png` (et `REG_chronogramme_R7.png`).]
 
-Le programme complet du Lab 4 (20 instructions, `tb_top_lab4`) est aussi relancé après chaque extension. Après CMP, il donne 20 instructions sur 20 (`04_RESULTS/CMP/vivado_LAB4_regression_apres_CMP.log`). Sur la version intégrée, il donne encore 20 instructions sur 20 (`04_RESULTS/REGRESSION/vivado_LAB4_integration.log`).
 
 ## 7.4 Tests de CMP : C1 à C7
 
-Les tests C1 à C7 sont décrits à la section 3.6. Après l'ajout de CMP, la suite CMP donne 23 cycles sur 23 dans Vivado 2022.2 (C1, C2, C3, C4, C6 et C7). Le test C5 (0x80000000 − 1 : résultat 0x7FFFFFFF, NZCV = 0011, V = 1 alors que N = 0) a besoin de la constante 0x80000000, qui se construit avec le décalage. Il fait partie de la suite SHIFT.
+Les tests C1 à C7 sont décrits à la section 3.6. Après l'ajout de CMP, la suite CMP donne 23 cycles sur 23 dans Vivado 2022.2. Le test C5 a besoin de la constante 0x80000000, qui se construit avec un décalage : il fait donc partie de la suite SHIFT.
 
 ## 7.5 Tests du décalage (S1 à S10) et de BL (B1 à B8)
 
-La suite SHIFT (32 cycles, `tb_shift`) couvre S1 à S10 et C5. Sur le processeur sans décaleur, elle échoue sur 27 cycles. Avec le décaleur, elle donne 32 cycles sur 32 (figures : `04_RESULTS/SHIFT/SHIFT_chronogramme.png` et `04_RESULTS/SHIFT/S5_LSR_MSB1.png`). Les détails sont à la section 4.
-
-La suite BL (25 cycles, `tb_bl`) couvre B1 à B8. D'après le modèle de référence, elle échoue sur 20 cycles sans BL. Avec BL et l'extension de signe, elle donne 25 cycles sur 25 (`04_RESULTS/BL/vivado_BL_feat-bl.log`). Les détails sont à la section 5.
-
-Sur la version intégrée, les six suites passent sous Vivado 2022.2 (`04_RESULTS/REGRESSION/BILAN_integration.txt`).
+Les suites SHIFT (32 cycles, `tb_shift`) et BL (25 cycles, `tb_bl`) sont décrites aux sections 4.7 et 5.8. Sans le décaleur, la première échoue sur 27 cycles ; sans BL, la seconde échoue sur 20 cycles d'après le modèle de référence. Sur le processeur final, elles donnent 32 cycles sur 32 et 25 cycles sur 25.
 
 ## 7.6 Diagnostic d'un défaut : branchement vers l'arrière
 
@@ -60,7 +53,7 @@ Le dossier complet est `04_RESULTS/DEBUG_CASE/DEBUG_CASE.md`. Voici la chaîne d
 
 **Hypothèses.** (a) Le test est faux : l'offset serait mal codé. (b) Le processeur calcule mal la cible d'un branchement dont l'offset est négatif.
 
-Le premier essai a d'ailleurs montré qu'un échec ne désigne pas forcément le processeur. Il y avait 5 cycles en erreur au lieu de 4. Le cycle 1 en trop venait du test lui-même : pendant le reset, seul le PC est remis à 0, et l'instruction de l'adresse 0 écrit déjà son registre aux fronts de 5 et 15 ns. Comme cette instruction relisait ce même registre (champ Instr(3:0) = 1), WriteData valait 1 au lieu de 0. Nous avons changé la première instruction et ajouté à `gen_tests.py` un contrôle qui interdit ce cas dans toutes les suites.
+Le premier essai a d'ailleurs montré qu'un échec ne désigne pas forcément le processeur : il comptait 5 cycles en erreur, dont un venait du test lui-même (section 7.8). Nous avons donc changé la première instruction du programme, puis ajouté à `gen_tests.py` un contrôle qui interdit ce cas dans toutes les suites.
 
 **Preuve.** Le codage 0xEAFFFFFC se vérifie à la main : Imm24 = −4 et la cible vaut 0x10 + 8 − 16 = 0x08. Les branchements vers l'avant du même programme réussissent. L'hypothèse (a) est donc rejetée. Au cycle du branchement, ALUResult = 0x04000008 = 0x18 + 0x03FFFFF0. L'ALU a donc reçu SrcB = 0x03FFFFF0 au lieu de 0xFFFFFFF0 : seuls les 6 bits de poids fort sont faux, et seul le bloc `extend` les produit.
 
@@ -76,16 +69,9 @@ Ce cas justifie un choix de méthode : un test de branchement doit comparer le P
 
 ## 7.7 Bilan
 
-| Famille | Tests | Suite et testbench | Résultat |
-|---|---|---|---|
-| CMP | C1 à C7 | CMP, `tb_cmp` | 23 cycles sur 23 (C5 dans la suite SHIFT) |
-| Décalage | S1 à S10 (+ C5) | SHIFT, `tb_shift` | 32 cycles sur 32 |
-| BL | B1 à B8 | BL, `tb_bl` | 25 cycles sur 25 |
-| Régression du Lab 4 | R1 à R7 | REG, `tb_reg` | 27 cycles sur 27 (aussi après la correction de `extend`) |
-| Ligne de base | 20 instructions | `tb_top_lab4` | 20 sur 20 après CMP et sur la version intégrée |
-| Diagnostic | DBG | DEBUG, `tb_debug` | 4 cycles en erreur avant la correction ; 6 sur 6 après |
+Les 32 tests demandés par le guide (C1 à C7, S1 à S10, B1 à B8 et R1 à R7) ont le statut PASS, et le tableau de la section 6.6 donne le résultat de chaque suite sur la version intégrée. Deux résultats s'y ajoutent. D'une part, la suite REG donne encore 27 cycles sur 27 après la correction de `extend`, et la suite DEBUG passe de 4 cycles en erreur avant cette correction à 6 cycles sur 6 après. D'autre part, le programme du Lab 4 (20 instructions, `tb_top_lab4`) est relancé après chaque extension : il donne 20 instructions sur 20 après CMP (`04_RESULTS/CMP/vivado_LAB4_regression_apres_CMP.log`), puis sur la version intégrée.
 
-Le détail de chaque test (état initial, séquence, attendu, observé, statut, preuve) est dans `03_TESTBENCH/expected_results/ExpectedResults.csv`. La synthèse est dans `03_TESTBENCH/regression/RegressionSummary.csv`.
+Le détail de chaque test (état initial, séquence, attendu, observé, statut, preuve) est dans `03_TESTBENCH/expected_results/ExpectedResults.csv`, et la synthèse dans `03_TESTBENCH/regression/RegressionSummary.csv`.
 
 ## 7.8 Limites de la vérification
 

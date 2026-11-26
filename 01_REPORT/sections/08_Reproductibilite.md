@@ -42,17 +42,7 @@ Le générateur crée le dossier `sortie` et y écrit les fichiers `_instr.txt` 
 
 ## 8.6 Retrouver chaque étape du projet
 
-Chaque étape du projet porte une étiquette Git. On peut donc revenir à n'importe quelle version du processeur.
-
-| Étiquette | Version |
-|---|---|
-| `baseline-lab4` | Base du Lab 4 |
-| `tache1-schema` | Schéma de référence |
-| `tache2-cmp` | Processeur avec CMP |
-| `tache5-verif` | Suites de régression et cas de diagnostic |
-| `tache3-shift` | Processeur avec CMP et le décalage |
-| `tache4-bl` | Processeur avec CMP, le décalage et BL |
-| `v1.0.0` | Version intégrée, avec sa régression complète |
+Chaque étape du projet porte une étiquette Git, ce qui permet de revenir à n'importe quelle version du processeur. Ce sont les six étiquettes du tableau de la section 6.5, auxquelles s'ajoute `tache1-schema` pour le schéma de référence.
 
 ## 8.7 Deux points à surveiller
 

@@ -14,13 +14,9 @@ Un test de branchement doit comparer le PC. En effet, le défaut d'extension de 
 
 Quand la condition d'un BL est fausse, le PC peut être juste alors que R14 est écrasé. Notre test B6 relit donc R14 après le BL. Le document E3 montre ce défaut sur une copie volontairement fausse du processeur.
 
-L'indicateur C ne se lit pas comme un signe. En effet, après une soustraction, C = 1 veut dire qu'il n'y a pas eu d'emprunt : le test C4 a un résultat négatif et pourtant C = 1 (section 3.6).
+Enfin, le conflit de la fusion du décalage (section 6.5) nous a fait adopter une règle : mettre chaque branche à jour avant de commencer à travailler, puis avant d'ouvrir une pull request.
 
-La branche du décalage était partie d'une ancienne version de la branche principale, et sa fusion a produit un conflit dans quatre fichiers. Nous avons ensuite adopté une règle : mettre chaque branche à jour avant de commencer à travailler, puis avant d'ouvrir une pull request.
-
-La version de l'outil compte aussi : le testbench du programme du Lab 4 ne se compile pas dans Vivado 2017.4. Nous avons donc fait la régression finale avec une seule version, Vivado 2022.2.
-
-## 10.3 Les limites du processeur
+## 10.3 Les limites du processeur et de la vérification
 
 - Les décalages ASR, ROR et RRX et le décalage par registre ne sont pas réalisés. Avec ces codages, l'opérande passe sans être décalé (section 4.8).
 - Le décaleur ne produit pas de retenue (section 4.3). Un LSR #0 laisse l'opérande inchangé (section 4.8).
@@ -28,9 +24,4 @@ La version de l'outil compte aussi : le testbench du programme du Lab 4 ne se co
 - La PC logic lit RegW, le signal pris avant la logique conditionnelle. Un CMP codé avec un champ Rd égal à 15 changerait donc le PC. Ce codage n'est pas valide en ARM (section 3.7).
 - La mémoire d'instructions contient 32 mots. Un programme de test ne peut donc pas dépasser 32 instructions.
 
-## 10.4 Les limites de la vérification
-
-- Le modèle de référence a été écrit par l'équipe. Une erreur présente à la fois dans le modèle et dans le code VHDL ne serait pas détectée. Les valeurs les plus délicates ont donc aussi été vérifiées à la main (section 7.8).
-- Les registres ne sont pas des sorties du processeur. Nous vérifions leur contenu en les relisant avec une instruction, par exemple `ADD Rx, R14, #0` pour R14.
-- La mémoire de données n'est pas observée directement. Ses écritures sont vérifiées par une relecture.
-- Pendant le reset, seul le PC est remis à zéro, et l'instruction de l'adresse 0 s'exécute déjà. Nos programmes de test en tiennent compte (section 7.8).
+La vérification a aussi ses limites, décrites à la section 7.8. La principale tient au modèle de référence, que l'équipe a écrit elle-même : une erreur présente à la fois dans le modèle et dans le code VHDL ne serait pas détectée. Les valeurs les plus délicates ont donc aussi été vérifiées à la main.
